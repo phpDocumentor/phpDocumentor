@@ -107,4 +107,5 @@ jobs:
       - name: Test the rendered output using Cypress
         uses: cypress-io/github-action@v7
         with:
+          config-file: extensions/GuidesDirectives/cypress.config.js
           spec: extensions/GuidesDirectives/tests/e2e/cypress/integration/*.spec.js

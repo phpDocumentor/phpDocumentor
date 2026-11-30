@@ -34,6 +34,7 @@ help:
 	@echo "composer-require-checker - checks for any missing composer packages";
 	@echo "";
 	@echo "e2e-test         - runs phpDocumentor and verifies the output using Cypress";
+	@echo "e2e-test-all     - runs the main project and all extension E2E suites";
 	@echo "build/default/index.html - builds the 'default' template's example project";
 	@echo "build/clean/index.html - builds the 'clean' template's example project";
 	@echo "cypress/integration/*.spec.js - runs e2e tests on a specific specification";
@@ -42,6 +43,7 @@ help:
 	@echo "e2e-test-guides-directives - installs the GuidesDirectives extension via composer into a fixture project and verifies the rendered output using Cypress";
 	@echo "test-extension-guides-directives - runs both of the above";
 	@echo "e2e-test-metadata-example - builds the MetadataExample extension's fixture project and verifies the rendered output using Cypress";
+	@echo "test-extension-metadata-example - runs the MetadataExample extension's E2E suite";
 	@echo "";
 	@echo "== Code Quality ==";
 	@echo "lint             - performs all linting on the code";
@@ -117,7 +119,7 @@ unit-test integration-test functional-test cli-test:
 
 .PHONY: e2e-test
 e2e-test: node_modules/.bin/cypress build/default/index.html build/clean/index.html
-	docker run -it --rm -eCYPRESS_CACHE_FOLDER="/e2e/var/cache/.cypress" -v ${CURDIR}:/e2e -w /e2e cypress/included:${CYPRESS_VERSION}
+	docker run -it --rm -eCYPRESS_CACHE_FOLDER="/e2e/var/cache/.cypress" -v ${CURDIR}:/e2e -w /e2e cypress/included:${CYPRESS_VERSION} --config-file cypress.config.js
 
 cypress/integration/default/%.spec.js: node_modules/.bin/cypress build/default/index.html .RUN_ALWAYS
 	docker run -it --rm -eCYPRESS_CACHE_FOLDER="/e2e/var/cache/.cypress" -v ${CURDIR}:/e2e -w /e2e cypress/included:${CYPRESS_VERSION} -s $@
@@ -125,29 +127,29 @@ cypress/integration/default/%.spec.js: node_modules/.bin/cypress build/default/i
 cypress/integration/clean/%.spec.js: node_modules/.bin/cypress build/clean/index.html .RUN_ALWAYS
 	docker run -it --rm -eCYPRESS_CACHE_FOLDER="/e2e/var/cache/.cypress" -v ${CURDIR}:/e2e -w /e2e cypress/included:${CYPRESS_VERSION} -s $@
 
+.PHONY: e2e-test-guides-directives
+.PHONY: e2e-test-metadata-example
+
+e2e-test-guides-directives:
+	$(MAKE) -f extensions/GuidesDirectives/Makefile e2e-test
+
 .PHONY: unit-test-extension-guides-directives
 unit-test-extension-guides-directives:
-	${.DOCKER_COMPOSE_RUN} --entrypoint=bin/phpunit phpdoc-pcov -c extensions/GuidesDirectives/phpunit.xml.dist --no-coverage
-
-extensions/GuidesDirectives/tests/e2e/fixture-project/vendor/autoload.php: extensions/GuidesDirectives/composer.json extensions/GuidesDirectives/tests/e2e/fixture-project/composer.json
-	${.DOCKER_COMPOSE_RUN} --entrypoint=/bin/bash phpdoc -c "cd extensions/GuidesDirectives/tests/e2e/fixture-project && composer install"
-
-build/guides-directives/guide/index.html: extensions/GuidesDirectives/tests/e2e/fixture-project/vendor/autoload.php extensions/GuidesDirectives/**/*.php extensions/GuidesDirectives/tests/e2e/fixture-project/**/* .RUN_ALWAYS
-	${.DOCKER_COMPOSE_RUN} --entrypoint=/bin/bash phpdoc -c "cd extensions/GuidesDirectives/tests/e2e/fixture-project && ../../../../../bin/phpdoc --config=phpdoc.xml --target=/opt/phpdoc/build/guides-directives --force"
-
-.PHONY: e2e-test-guides-directives
-e2e-test-guides-directives: node_modules/.bin/cypress build/guides-directives/guide/index.html
-	docker run -it --rm -eCYPRESS_CACHE_FOLDER="/e2e/var/cache/.cypress" -v ${CURDIR}:/e2e -w /e2e cypress/included:${CYPRESS_VERSION} --spec "extensions/GuidesDirectives/tests/e2e/cypress/integration/*.spec.js"
+	$(MAKE) -f extensions/GuidesDirectives/Makefile unit-test
 
 .PHONY: test-extension-guides-directives
-test-extension-guides-directives: unit-test-extension-guides-directives e2e-test-guides-directives
+test-extension-guides-directives:
+	$(MAKE) -f extensions/GuidesDirectives/Makefile test
 
-build/metadata-example/index.html: extensions/MetadataExample/**/* data/templates/default/**/* .RUN_ALWAYS
-	${.DOCKER_COMPOSE_RUN} --entrypoint=/bin/bash phpdoc -c "cd extensions/MetadataExample/tests/e2e/fixture-project && ../../../../../bin/phpdoc --config=phpdoc.xml --target=/opt/phpdoc/build/metadata-example --extensions-dir=/opt/phpdoc/extensions/MetadataExample --template=default --force"
+e2e-test-metadata-example:
+	$(MAKE) -f extensions/MetadataExample/Makefile e2e-test
 
-.PHONY: e2e-test-metadata-example
-e2e-test-metadata-example: node_modules/.bin/cypress build/metadata-example/index.html
-	docker run -it --rm -eCYPRESS_CACHE_FOLDER="/e2e/var/cache/.cypress" -v ${CURDIR}:/e2e -w /e2e cypress/included:${CYPRESS_VERSION} --spec "extensions/MetadataExample/tests/e2e/cypress/integration/*.spec.js"
+.PHONY: test-extension-metadata-example
+test-extension-metadata-example:
+	$(MAKE) -f extensions/MetadataExample/Makefile test
+
+.PHONY: e2e-test-all
+e2e-test-all: e2e-test e2e-test-guides-directives e2e-test-metadata-example
 
 .PHONY: composer-require-checker
 composer-require-checker:
