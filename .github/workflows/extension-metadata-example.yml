@@ -67,4 +67,5 @@ jobs:
       - name: Test the rendered output using Cypress
         uses: cypress-io/github-action@v7
         with:
+          config-file: extensions/MetadataExample/cypress.config.js
           spec: extensions/MetadataExample/tests/e2e/cypress/integration/*.spec.js
