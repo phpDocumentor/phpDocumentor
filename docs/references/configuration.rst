@@ -9,23 +9,19 @@ An overview will be given in this chapter where you could place the configuratio
 Location
 --------
 
-The easiest solution would be to place the configuration file in the root of your project with the name
-``phpdoc.dist.xml``. This file can be committed to a Revision Control System and thus will the settings always be
-available.
+When you run ``phpdoc`` without ``--config``, phpDocumentor looks in the current working directory for these files,
+in order:
 
-When you have added a configuration file then you do not need to provide its location to phpDocumentor; the following
-command suffices to build your documentation::
+#. ``phpdoc.xml``
+#. ``phpdoc.dist.xml``
+#. ``phpdoc.xml.dist``
+#. ``.phpdoc.xml.dist``
+#. ``.phpdoc.xml``
+#. ``.phpdoc.dist.xml``
 
-    $ phpdoc
-
-An additional benefit is that it is possible for each developer to place a file called ``phpdoc.xml`` in their project,
-in addition to the ``phpdoc.dist.xml``. This configuration file will be used instead of the ``phpdoc.dist.xml`` and when
-added as an ignore rule in your VCS it will give developers the ability to have settings other than the project
-defaults.
-
-.. hint::
-
-    When present, the file 'phpdoc.xml' is used instead of 'phpdoc.dist.xml' and thus does not supplement it.
+The first file found is used; the files are not merged. For example, you can commit ``phpdoc.dist.xml`` as the shared
+project configuration. A developer who needs different settings can create a local ``phpdoc.xml`` and add it to
+``.gitignore``. Removing the local file makes ``phpdoc`` use the shared configuration again.
 
 Another option is to use the ``-c`` or ``--config`` arguments to tell phpDocumentor the location of your
 configuration file. This can be convenient for centralized configuration management or using different settings per
