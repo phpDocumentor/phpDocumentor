@@ -58,6 +58,19 @@ Before issuing a pull request it is also recommended to run the following comman
 These command will check the quality of your code; this is also done by Travis during the pull request process but
 performing these checks yourself will help getting your pull request merged.
 
+Building a PHAR for local testing
+---------------------------------
+
+Use a disposable checkout for the build: the `phar` target refreshes Composer
+path dependencies and removes a development dependency, changing `composer.json`
+and `composer.lock`. From the root of that checkout, run:
+
+    $ make phar
+    $ php build/phpDocumentor.phar --version
+
+The second command runs the newly built archive, not the `phpdoc` installed on
+your `PATH`.
+
 Coding Standards
 ----------------
 
