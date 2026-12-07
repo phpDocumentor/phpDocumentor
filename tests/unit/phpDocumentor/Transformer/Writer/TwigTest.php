@@ -167,7 +167,7 @@ final class TwigTest extends TestCase
     public function testThrowsWhenAWorkerFails(): void
     {
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('1 of 2 workers failed to render');
+        $this->expectExceptionMessage('in 1 of 1 child processes');
 
         $this->transformClassesInWorkers(['Alpha', 'Broken', 'Charlie'], 2);
     }

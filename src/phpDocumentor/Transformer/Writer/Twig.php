@@ -249,10 +249,11 @@ final class Twig extends WriterAbstract implements Initializable, WithCustomSett
     }
 
     /**
-     * Renders the nodes in forked child processes, worker n takes every n-th node.
+     * Renders the nodes in worker processes, worker n takes every n-th node.
      *
-     * The children inherit the project in memory, so nothing is serialized, and each node writes
-     * its own file. When a fork fails, this process renders the nodes of that worker itself.
+     * This process is worker 0 and forks a child process for each other worker. The children inherit
+     * the project in memory, so nothing is serialized, and each node writes its own file. When a fork
+     * fails, this process renders the nodes of that worker itself.
      *
      * @param list<Descriptor> $nodes
      * @param Closure(Descriptor): void $render
@@ -260,8 +261,8 @@ final class Twig extends WriterAbstract implements Initializable, WithCustomSett
     private function renderInWorkers(array $nodes, int $workers, Closure $render, string $source): void
     {
         $pids = [];
-        $local = [];
-        for ($worker = 0; $worker < $workers; $worker++) {
+        $local = [0];
+        for ($worker = 1; $worker < $workers; $worker++) {
             $pid = pcntl_fork();
             if ($pid === 0) {
                 $exitCode = 0;
@@ -301,7 +302,7 @@ final class Twig extends WriterAbstract implements Initializable, WithCustomSett
 
         if ($failed > 0) {
             throw new RuntimeException(
-                sprintf('%d of %d workers failed to render "%s"', $failed, count($pids), $source),
+                sprintf('Failed to render "%s" in %d of %d child processes', $source, $failed, count($pids)),
             );
         }
     }

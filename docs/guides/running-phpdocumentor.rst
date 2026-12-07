@@ -213,6 +213,10 @@ Or, in the configuration file:
 Each worker is a child process that phpDocumentor forks after it parsed the project. A worker renders every n-th page
 of a transformation and writes it to the target folder. A good value is the number of CPU cores of the machine.
 
+Each worker after the first needs extra memory. A forked process shares the memory of phpDocumentor, but PHP copies
+each part of the project that a worker reads. Plan for about half to two thirds of the memory of a run with one
+worker, for each extra worker.
+
 .. note::
 
     Workers need the ``pcntl`` extension of PHP, which is not available on Windows. Without it, phpDocumentor ignores
