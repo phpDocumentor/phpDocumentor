@@ -13,10 +13,12 @@ declare(strict_types=1);
 
 namespace phpDocumentor\Transformer\Writer;
 
+use Closure;
+use Generator;
+use InvalidArgumentException;
 use phpDocumentor\Descriptor\ApiSetDescriptor;
 use phpDocumentor\Descriptor\Collection as DescriptorCollection;
 use phpDocumentor\Descriptor\Descriptor;
-use phpDocumentor\Descriptor\Interfaces\Collection;
 use phpDocumentor\Descriptor\Interfaces\DocumentationSetInterface;
 use phpDocumentor\Descriptor\Interfaces\ProjectInterface;
 use phpDocumentor\Query\Engine;
@@ -24,6 +26,8 @@ use phpDocumentor\Transformer\Template;
 use phpDocumentor\Transformer\Transformation;
 use phpDocumentor\Transformer\Writer\Twig\EnvironmentFactory;
 use phpDocumentor\WithCustomSettings;
+use RuntimeException;
+use Throwable;
 use Twig\Environment;
 use Twig\Error\LoaderError;
 use Twig\Error\RuntimeError;
@@ -32,13 +36,28 @@ use Webmozart\Assert\Assert;
 
 use function array_merge;
 use function count;
+use function ctype_digit;
+use function function_exists;
+use function fwrite;
 use function is_countable;
+use function is_int;
+use function is_string;
 use function iterator_to_array;
 use function ltrim;
+use function max;
+use function min;
+use function pcntl_fork;
+use function pcntl_waitpid;
+use function pcntl_wexitstatus;
+use function pcntl_wifexited;
 use function preg_split;
+use function sprintf;
 use function str_starts_with;
 use function strlen;
 use function substr;
+
+use const PHP_EOL;
+use const STDERR;
 
 /**
  * A specialized writer which uses the Twig templating engine to convert
@@ -99,6 +118,9 @@ use function substr;
 final class Twig extends WriterAbstract implements Initializable, WithCustomSettings
 {
     use IoTrait;
+
+    /** Number of processes that render the pages of one transformation; 1 renders in this process. */
+    public const SETTING_WORKERS = 'twig.workers';
 
     private Environment $environment;
 
@@ -161,57 +183,138 @@ final class Twig extends WriterAbstract implements Initializable, WithCustomSett
             $extraParameters[substr($key, strlen('template.'))] = $value;
         }
 
+        $render = fn (Descriptor $node) => $this->transformNode(
+            $node,
+            $transformation,
+            $documentationSet,
+            $templatePath,
+            $extraParameters,
+        );
+
+        $nodes = iterator_to_array($this->flattenNodes($nodes), false);
+        $workers = min($this->getWorkerCount($project), count($nodes));
+        if ($workers > 1 && function_exists('pcntl_fork')) {
+            $this->renderInWorkers($nodes, $workers, $render, $transformation->getSource());
+
+            return;
+        }
+
         foreach ($nodes as $node) {
-            if ($node instanceof DescriptorCollection) {
-                $this->transformNodeCollection(
-                    $node,
-                    $transformation,
-                    $documentationSet,
-                    $templatePath,
-                    $extraParameters,
-                );
-            }
-
-            if (! ($node instanceof Descriptor)) {
-                continue;
-            }
-
-            $this->transformNode($node, $transformation, $documentationSet, $templatePath, $extraParameters);
+            $render($node);
         }
     }
 
+    /** @return array<string, mixed> */
     public function getDefaultSettings(): array
     {
-        return [];
+        return [self::SETTING_WORKERS => 1];
     }
 
     /**
-     * @param Collection<Descriptor> $nodes
-     * @param array<mixed> $extraParameters
+     * Yields every descriptor in the query result, including those inside nested collections.
+     *
+     * @param iterable<mixed> $nodes
+     *
+     * @return Generator<Descriptor>
      */
-    private function transformNodeCollection(
-        Collection $nodes,
-        Transformation $transformation,
-        DocumentationSetInterface $documentationSet,
-        string $templatePath,
-        array $extraParameters,
-    ): void {
+    private function flattenNodes(iterable $nodes): Generator
+    {
         foreach ($nodes as $node) {
             if ($node instanceof DescriptorCollection) {
-                $this->transformNodeCollection(
-                    $node,
-                    $transformation,
-                    $documentationSet,
-                    $templatePath,
-                    $extraParameters,
-                );
+                yield from $this->flattenNodes($node);
             }
 
             if (! ($node instanceof Descriptor)) {
                 continue;
             }
 
-            $this->transformNode($node, $transformation, $documentationSet, $templatePath, $extraParameters);
+            yield $node;
+        }
+    }
+
+    private function getWorkerCount(ProjectInterface $project): int
+    {
+        $value = $project->getSettings()->getCustom()[self::SETTING_WORKERS] ?? 1;
+        if (is_int($value)) {
+            return max(1, $value);
+        }
+
+        if (! is_string($value) || ! ctype_digit($value)) {
+            throw new InvalidArgumentException(
+                sprintf('The setting "%s" must be a positive integer', self::SETTING_WORKERS),
+            );
+        }
+
+        return max(1, (int) $value);
+    }
+
+    /**
+     * Renders the nodes in forked child processes, worker n takes every n-th node.
+     *
+     * The children inherit the project in memory, so nothing is serialized, and each node writes
+     * its own file. When a fork fails, this process renders the nodes of that worker itself.
+     *
+     * @param list<Descriptor> $nodes
+     * @param Closure(Descriptor): void $render
+     */
+    private function renderInWorkers(array $nodes, int $workers, Closure $render, string $source): void
+    {
+        $pids = [];
+        $local = [];
+        for ($worker = 0; $worker < $workers; $worker++) {
+            $pid = pcntl_fork();
+            if ($pid === 0) {
+                $exitCode = 0;
+                try {
+                    $this->renderSlice($nodes, $worker, $workers, $render);
+                } catch (Throwable $e) {
+                    fwrite(STDERR, (string) $e . PHP_EOL);
+                    $exitCode = 1;
+                }
+
+                exit($exitCode);
+            }
+
+            if ($pid === -1) {
+                $local[] = $worker;
+                continue;
+            }
+
+            $pids[] = $pid;
+        }
+
+        $failed = 0;
+        try {
+            foreach ($local as $worker) {
+                $this->renderSlice($nodes, $worker, $workers, $render);
+            }
+        } finally {
+            foreach ($pids as $pid) {
+                pcntl_waitpid($pid, $status);
+                if (pcntl_wifexited($status) && pcntl_wexitstatus($status) === 0) {
+                    continue;
+                }
+
+                $failed++;
+            }
+        }
+
+        if ($failed > 0) {
+            throw new RuntimeException(
+                sprintf('%d of %d workers failed to render "%s"', $failed, count($pids), $source),
+            );
+        }
+    }
+
+    /**
+     * @param list<Descriptor> $nodes
+     * @param Closure(Descriptor): void $render
+     */
+    private function renderSlice(array $nodes, int $worker, int $workers, Closure $render): void
+    {
+        $count = count($nodes);
+        for ($i = $worker; $i < $count; $i += $workers) {
+            $render($nodes[$i]);
         }
     }
 
