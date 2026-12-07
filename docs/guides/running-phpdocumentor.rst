@@ -195,3 +195,29 @@ you may notice that there is a colon (``:``) after the marker text; this is opti
 
    TODO markers also get a special treatment; phpDocumentor generates a report detailing which todo items are in your
    code and uses both the :doc:`../references/phpdoc/tags/todo` tag and the TODO marker to compile this list.
+
+Rendering Pages in Parallel
+---------------------------
+
+Large projects spend most of the run on rendering a page for each class, interface, trait, file, namespace and
+package. phpDocumentor can split this work over several processes with the ``twig.workers`` setting::
+
+    $ phpdoc -d ./src -t ./docs/api --setting=twig.workers=4
+
+Or, in the configuration file:
+
+.. code-block:: xml
+
+    <setting name="twig.workers" value="4"/>
+
+Each worker is a child process that phpDocumentor forks after it parsed the project. A worker renders every n-th page
+of a transformation and writes it to the target folder. A good value is the number of CPU cores of the machine.
+
+Each worker after the first needs extra memory. A forked process shares the memory of phpDocumentor, but PHP copies
+each part of the project that a worker reads. Plan for about half to two thirds of the memory of a run with one
+worker, for each extra worker.
+
+.. note::
+
+    Workers need the ``pcntl`` extension of PHP, which is not available on Windows. Without it, phpDocumentor ignores
+    the setting and renders all pages in one process.

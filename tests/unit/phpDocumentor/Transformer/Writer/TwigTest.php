@@ -13,22 +13,39 @@ declare(strict_types=1);
 
 namespace phpDocumentor\Transformer\Writer;
 
+use InvalidArgumentException;
 use org\bovigo\vfs\vfsStream;
 use org\bovigo\vfs\vfsStreamDirectory;
 use phpDocumentor\Faker\Faker;
+use phpDocumentor\FileSystem\Dsn;
 use phpDocumentor\FileSystem\FileSystem;
+use phpDocumentor\FileSystem\FlySystemFactory;
 use phpDocumentor\Query\Engine;
+use phpDocumentor\Reflection\Fqsen;
 use phpDocumentor\Transformer\Template;
 use phpDocumentor\Transformer\Transformation;
 use phpDocumentor\Transformer\Transformer;
 use phpDocumentor\Transformer\Writer\Twig\EnvironmentFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Prophecy\Prophecy\ObjectProphecy;
+use RuntimeException;
+use Symfony\Component\Filesystem\Filesystem as SymfonyFilesystem;
 use Twig\Environment;
 use Twig\Loader\ArrayLoader;
+
+use function array_diff;
+use function array_map;
+use function array_values;
+use function bin2hex;
+use function file_get_contents;
+use function mkdir;
+use function random_bytes;
+use function scandir;
+use function sys_get_temp_dir;
 
 #[CoversClass(Twig::class)]
 #[CoversClass(IoTrait::class)]
@@ -54,6 +71,8 @@ final class TwigTest extends TestCase
     /** @var PathGenerator&ObjectProphecy */
     private $pathGenerator;
 
+    private string $outputDirectory;
+
     protected function setUp(): void
     {
         $root = vfsStream::setup();
@@ -77,6 +96,15 @@ final class TwigTest extends TestCase
             $this->pathGenerator->reveal(),
             $this->prophesize(Engine::class)->reveal(),
         );
+    }
+
+    protected function tearDown(): void
+    {
+        if (! isset($this->outputDirectory)) {
+            return;
+        }
+
+        (new SymfonyFilesystem())->remove($this->outputDirectory);
     }
 
     public function testReturnsClassNameAsDescription(): void
@@ -112,6 +140,90 @@ final class TwigTest extends TestCase
 
         $this->writer->initialize($project, $apiSetDescriptor, self::faker()->template());
         $this->writer->transform($transformation, $project, $apiSetDescriptor);
+    }
+
+    public function testDefaultSettingsRenderInOneProcess(): void
+    {
+        $this->assertSame([Twig::SETTING_WORKERS => 1], $this->writer->getDefaultSettings());
+    }
+
+    #[RequiresPhpExtension('pcntl')]
+    public function testRendersEachNodeOnceInWorkerProcesses(): void
+    {
+        $names = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'];
+        $this->transformClassesInWorkers($names, 3);
+
+        $files = scandir($this->outputDirectory);
+        $this->assertSame(
+            ['Alpha.html', 'Bravo.html', 'Charlie.html', 'Delta.html', 'Echo.html'],
+            array_values(array_diff($files, ['.', '..'])),
+        );
+        foreach ($names as $name) {
+            $this->assertSame($name, file_get_contents($this->outputDirectory . '/' . $name . '.html'));
+        }
+    }
+
+    #[RequiresPhpExtension('pcntl')]
+    public function testThrowsWhenAWorkerFails(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('in 1 of 1 child processes');
+
+        $this->transformClassesInWorkers(['Alpha', 'Broken', 'Charlie'], 2);
+    }
+
+    public function testRejectsAWorkerCountThatIsNotAnInteger(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        $this->transformClassesInWorkers(['Alpha', 'Bravo'], 'many');
+    }
+
+    /** @param list<string> $names */
+    private function transformClassesInWorkers(array $names, int|string $workers): void
+    {
+        $this->outputDirectory = sys_get_temp_dir() . '/phpdoc-twig-workers-' . bin2hex(random_bytes(4));
+        mkdir($this->outputDirectory);
+
+        $transformer = $this->prophesize(Transformer::class);
+        $transformer->destination()->willReturn(
+            (new FlySystemFactory())->create(Dsn::createFromString($this->outputDirectory)),
+        );
+
+        $this->givenATwigEnvironmentFactoryWithTemplates(['/class.html.twig' => '{{ node.name }}']);
+
+        $transformation = new Transformation(
+            $this->template,
+            'indexes.classes',
+            'twig',
+            'templates/templateName/class.html.twig',
+            '{{name}}.html',
+        );
+        $transformation->setTransformer($transformer->reveal());
+
+        $classes = array_map(
+            static fn (string $name) => self::faker()->classDescriptor(new Fqsen('\\' . $name)),
+            $names,
+        );
+        $apiSetDescriptor = self::faker()->apiSetDescriptor();
+        $project = self::faker()->projectDescriptor([self::faker()->versionDescriptor([$apiSetDescriptor])]);
+        $project->getSettings()->setCustom([Twig::SETTING_WORKERS => $workers]);
+
+        $engine = $this->prophesize(Engine::class);
+        $engine->perform(Argument::cetera())->willReturn($classes);
+        $this->pathGenerator->generate(Argument::any(), $transformation)->will(
+            static function (array $arguments): string {
+                if ($arguments[0]->getName() === 'Broken') {
+                    throw new RuntimeException('This class cannot be rendered');
+                }
+
+                return $arguments[0]->getName() . '.html';
+            },
+        );
+
+        $writer = new Twig($this->environmentFactory->reveal(), $this->pathGenerator->reveal(), $engine->reveal());
+        $writer->initialize($project, $apiSetDescriptor, self::faker()->template());
+        $writer->transform($transformation, $project, $apiSetDescriptor);
     }
 
     private function givenATwigEnvironmentFactoryWithTemplates(array $templates): void
