@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <phar xmlns="https://phar.io/xml/manifest/1.0">
-    <contains name="phpDocumentor\WordpressHooks" version="1.0" type="extension">
+    <contains name="phpdocumentor/wordpress-hooks" version="1.0" type="extension">
         <extension for="phpdocumentor/phpdocumentor" compatible="^3.5"/>
     </contains>
 
