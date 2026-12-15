@@ -152,7 +152,8 @@ class LinkRenderer implements LinkRendererInterface, TypeRenderer
         );
     }
 
-    private function renderPresentation(TypePresentation $presentation, string $mode): string
+    /** @return string|list<string> */
+    private function renderPresentation(TypePresentation $presentation, string $mode): string|array
     {
         if ($presentation->kind()->value !== 'composite') {
             $target = $presentation->target();
@@ -176,7 +177,7 @@ class LinkRenderer implements LinkRendererInterface, TypeRenderer
         $result = '';
         foreach ($syntax->parts() as $part) {
             if ($part instanceof LiteralPart) {
-                $result .= $part->text();
+                $result .= $this->htmlFormatter->formatLiteral($part->text(), $mode);
                 continue;
             }
 

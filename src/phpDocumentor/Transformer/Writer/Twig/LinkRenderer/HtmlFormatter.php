@@ -14,11 +14,26 @@ declare(strict_types=1);
 namespace phpDocumentor\Transformer\Writer\Twig\LinkRenderer;
 
 use phpDocumentor\Transformer\Writer\Twig\LinkRenderer;
+use Twig\Runtime\EscaperRuntime;
 
 use function sprintf;
 
 class HtmlFormatter
 {
+    public function __construct(
+        private readonly EscaperRuntime $escaper = new EscaperRuntime(),
+    ) {
+    }
+
+    public function formatLiteral(string $literal, string $presentation): string
+    {
+        if ($presentation === LinkRenderer::PRESENTATION_URL) {
+            return $literal;
+        }
+
+        return $this->escaper->escape($literal, 'html');
+    }
+
     public function format(Target $target): string
     {
         // plain text presentation of the url of the target, or if that is null for some reason: the title.

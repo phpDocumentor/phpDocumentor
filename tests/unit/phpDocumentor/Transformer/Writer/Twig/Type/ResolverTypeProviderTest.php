@@ -101,7 +101,7 @@ final class ResolverTypeProviderTest extends TestCase
 
         self::assertNotNull($presentation);
         self::assertSame(TypePresentationKind::Composite, $presentation->kind());
-        self::assertCount(1, $presentation->children());
+        self::assertCount(2, $presentation->children());
         self::assertCount(2, $presentation->children()[0]->children());
         self::assertSame(
             '\\App\\User',

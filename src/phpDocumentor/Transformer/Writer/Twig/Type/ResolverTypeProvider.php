@@ -58,8 +58,8 @@ final class ResolverTypeProvider implements TypeProvider
                 TypePresentationKind::Composite,
                 (string) $type,
                 null,
-                [$child],
-                new Syntax([new LiteralPart('?'), new ChildPart(0)]),
+                [$child, new Node(TypePresentationKind::Named, 'null')],
+                new Syntax([new ChildPart(0), new LiteralPart('|'), new ChildPart(1)]),
             );
         }
 

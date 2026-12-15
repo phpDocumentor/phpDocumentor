@@ -18,8 +18,10 @@ use phpDocumentor\Descriptor\ClassDescriptor;
 use phpDocumentor\Faker\Faker;
 use phpDocumentor\Presentation\Type\TypeRenderer;
 use phpDocumentor\Reflection\Fqsen;
+use phpDocumentor\Reflection\PseudoTypes\Generic;
 use phpDocumentor\Reflection\Type;
 use phpDocumentor\Reflection\Types\Compound;
+use phpDocumentor\Reflection\Types\Nullable;
 use phpDocumentor\Reflection\Types\Object_;
 use phpDocumentor\Transformer\Router\Router;
 use phpDocumentor\Transformer\Writer\Twig\LinkRenderer\HtmlFormatter;
@@ -120,6 +122,45 @@ final class TypePresentationRenderingTest extends TestCase
         self::assertSame(
             'an-unsupported-type-form',
             $this->service->render($presentation, LinkRenderer::PRESENTATION_NORMAL),
+        );
+    }
+
+    public function testCompositeLiteralSyntaxIsEscapedInHtmlOutput(): void
+    {
+        $descriptor = self::classDescriptor('\\App\\User');
+        $collection = self::classDescriptor('\\Collection');
+        $this->apiSetDescriptor->getIndexes()->get('elements')->set('\\App\\User', $descriptor);
+        $this->apiSetDescriptor->getIndexes()->get('elements')->set('\\Collection', $collection);
+        $this->router->generate($descriptor)->willReturn('/classes/App.User.html');
+        $this->router->generate($collection)->willReturn('/classes/Collection.html');
+
+        $presentation = $this->service->provide(new Generic(
+            new Fqsen('\\Collection'),
+            [new Object_(new Fqsen('\\App\\User'))],
+        ));
+
+        self::assertSame(
+            '<a href="classes/Collection.html"><abbr title="\\Collection">Collection</abbr></a>&lt;' .
+            '<a href="classes/App.User.html"><abbr title="\\App\\User">User</abbr></a>&gt;',
+            $this->service->render($presentation, LinkRenderer::PRESENTATION_NORMAL),
+        );
+    }
+
+    public function testNullablePresentationPreservesExistingSegmentedOutput(): void
+    {
+        $descriptor = self::classDescriptor('\\App\\User');
+        $this->apiSetDescriptor->getIndexes()->get('elements')->set('\\App\\User', $descriptor);
+        $this->router->generate($descriptor)->willReturn('/classes/App.User.html');
+
+        $presentation = $this->service->provide(new Nullable(new Object_(new Fqsen('\\App\\User'))));
+
+        self::assertSame(
+            '<a href="classes/App.User.html"><abbr title="\\App\\User">User</abbr></a>|null',
+            $this->service->render($presentation, LinkRenderer::PRESENTATION_NORMAL),
+        );
+        self::assertSame(
+            'classes/App.User.html|null',
+            $this->service->render($presentation, LinkRenderer::PRESENTATION_URL),
         );
     }
 
