@@ -11,12 +11,8 @@ declare(strict_types=1);
  * @link https://phpdoc.org
  */
 
-namespace phpDocumentor\Transformer\Writer\Twig\Type;
+namespace phpDocumentor\Presentation\Type;
 
-use phpDocumentor\Presentation\Type\TypePresentation;
-use phpDocumentor\Presentation\Type\TypePresentationService;
-use phpDocumentor\Presentation\Type\TypeProvider;
-use phpDocumentor\Presentation\Type\TypeRenderer;
 use phpDocumentor\Reflection\Type;
 
 final class DefaultTypePresentationService implements TypePresentationService
