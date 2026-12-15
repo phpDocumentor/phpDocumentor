@@ -24,12 +24,14 @@ use phpDocumentor\Presentation\Type\TypePresentationKind;
 use phpDocumentor\Presentation\Type\TypeProvider;
 use phpDocumentor\Reflection\Fqsen;
 use phpDocumentor\Reflection\PseudoTypes\Generic;
+use phpDocumentor\Reflection\PseudoTypes\List_;
 use phpDocumentor\Reflection\Type;
 use phpDocumentor\Reflection\Types\AggregatedType;
 use phpDocumentor\Reflection\Types\Array_;
 use phpDocumentor\Reflection\Types\Callable_;
 use phpDocumentor\Reflection\Types\CallableParameter;
 use phpDocumentor\Reflection\Types\Intersection;
+use phpDocumentor\Reflection\Types\Iterable_;
 use phpDocumentor\Reflection\Types\Nullable;
 use phpDocumentor\Reflection\Types\Object_;
 
@@ -79,6 +81,40 @@ final class ResolverTypeProvider implements TypeProvider
                 $children[] = $this->present($childType);
             }
 
+            $parts[] = new LiteralPart('>');
+
+            return new Node(TypePresentationKind::Composite, (string) $type, null, $children, new Syntax($parts));
+        }
+
+        if ($type instanceof List_) {
+            if ($type->getOriginalValueType() === null) {
+                return new Node(TypePresentationKind::Named, (string) $type);
+            }
+
+            return new Node(
+                TypePresentationKind::Composite,
+                (string) $type,
+                null,
+                [$this->present($type->getOriginalValueType())],
+                new Syntax([new LiteralPart('list<'), new ChildPart(0), new LiteralPart('>')]),
+            );
+        }
+
+        if ($type instanceof Iterable_) {
+            if ($type->getOriginalValueType() === null) {
+                return new Node(TypePresentationKind::Named, (string) $type);
+            }
+
+            $children = [];
+            $parts = [new LiteralPart('iterable<')];
+            if ($type->getOriginalKeyType() !== null) {
+                $children[] = $this->present($type->getOriginalKeyType());
+                $parts[] = new ChildPart(0);
+                $parts[] = new LiteralPart(', ');
+            }
+
+            $children[] = $this->present($type->getOriginalValueType());
+            $parts[] = new ChildPart(count($children) - 1);
             $parts[] = new LiteralPart('>');
 
             return new Node(TypePresentationKind::Composite, (string) $type, null, $children, new Syntax($parts));
@@ -168,11 +204,34 @@ final class ResolverTypeProvider implements TypeProvider
 
     private function presentCallableParameter(CallableParameter $parameter): TypePresentation
     {
+        $suffix = '';
+        if ($parameter->isReference()) {
+            $suffix .= ' &';
+        }
+
+        if ($parameter->isVariadic()) {
+            $suffix .= '...';
+        }
+
+        if ($parameter->getName() !== null) {
+            $suffix .= '$' . $parameter->getName();
+        }
+
+        if ($parameter->isOptional()) {
+            $suffix .= '=';
+        }
+
+        $parts = [new ChildPart(0)];
+        if ($suffix !== '') {
+            $parts[] = new LiteralPart($suffix);
+        }
+
         return new Node(
             TypePresentationKind::Composite,
             (string) $parameter,
             null,
             [$this->present($parameter->getType())],
+            new Syntax($parts),
         );
     }
 }

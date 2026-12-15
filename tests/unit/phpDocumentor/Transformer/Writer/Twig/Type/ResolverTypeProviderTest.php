@@ -16,15 +16,22 @@ namespace phpDocumentor\Transformer\Writer\Twig\Type;
 use phpDocumentor\Descriptor\ApiSetDescriptor;
 use phpDocumentor\Descriptor\ClassDescriptor;
 use phpDocumentor\Faker\Faker;
+use phpDocumentor\Presentation\Type\LiteralPart;
+use phpDocumentor\Presentation\Type\TypePresentation;
 use phpDocumentor\Presentation\Type\TypePresentationKind;
 use phpDocumentor\Reflection\Fqsen;
 use phpDocumentor\Reflection\PseudoTypes\Generic;
+use phpDocumentor\Reflection\PseudoTypes\List_;
 use phpDocumentor\Reflection\Type;
 use phpDocumentor\Reflection\Types\Array_;
+use phpDocumentor\Reflection\Types\Callable_;
+use phpDocumentor\Reflection\Types\CallableParameter;
 use phpDocumentor\Reflection\Types\Compound;
+use phpDocumentor\Reflection\Types\Iterable_;
 use phpDocumentor\Reflection\Types\Nullable;
 use phpDocumentor\Reflection\Types\Object_;
 use phpDocumentor\Reflection\Types\String_;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class ResolverTypeProviderTest extends TestCase
@@ -123,5 +130,74 @@ final class ResolverTypeProviderTest extends TestCase
         self::assertNotNull($presentation);
         self::assertSame(TypePresentationKind::Opaque, $presentation->kind());
         self::assertSame('unknown-type-form', $presentation->text());
+    }
+
+    #[DataProvider('iterableAndListTypeProvider')]
+    public function testRecursivelyRepresentsIterableAndListTypes(Type $type, string $expectedLiteral): void
+    {
+        $descriptor = new ClassDescriptor();
+        $descriptor->setFullyQualifiedStructuralElementName(new Fqsen('\\App\\User'));
+        $this->apiSet->getIndexes()->get('elements')->set('\\App\\User', $descriptor);
+
+        $presentation = $this->provider->provide($type);
+
+        self::assertNotNull($presentation);
+        self::assertSame(TypePresentationKind::Composite, $presentation->kind());
+        self::assertNotNull($presentation->syntax());
+        self::assertSame('\\App\\User', self::findTargetIdentifier($presentation));
+        $literal = $presentation->syntax()?->parts()[0];
+        self::assertInstanceOf(LiteralPart::class, $literal);
+        self::assertSame($expectedLiteral, $literal->text());
+    }
+
+    /** @return array<string, array{Type, string}> */
+    public static function iterableAndListTypeProvider(): array
+    {
+        return [
+            'iterable' => [new Iterable_(new Object_(new Fqsen('\\App\\User'))), 'iterable<'],
+            'list' => [new List_(new Object_(new Fqsen('\\App\\User'))), 'list<'],
+        ];
+    }
+
+    public function testCallableParametersAndReturnTypesRemainStructured(): void
+    {
+        foreach (['\\App\\User', '\\App\\Response'] as $name) {
+            $descriptor = new ClassDescriptor();
+            $descriptor->setFullyQualifiedStructuralElementName(new Fqsen($name));
+            $this->apiSet->getIndexes()->get('elements')->set($name, $descriptor);
+        }
+
+        $presentation = $this->provider->provide(new Callable_(
+            parameters: [new CallableParameter(new Object_(new Fqsen('\\App\\User')), 'user')],
+            returnType: new Object_(new Fqsen('\\App\\Response')),
+        ));
+
+        self::assertNotNull($presentation);
+        self::assertCount(2, $presentation->children());
+        self::assertNotNull($presentation->children()[0]->syntax());
+        self::assertSame(
+            '\\App\\User',
+            self::findTargetIdentifier($presentation->children()[0]),
+        );
+        self::assertSame(
+            '\\App\\Response',
+            $presentation->children()[1]->target()?->identifier(),
+        );
+    }
+
+    private static function findTargetIdentifier(TypePresentation $presentation): string|null
+    {
+        if ($presentation->target() !== null) {
+            return $presentation->target()->identifier();
+        }
+
+        foreach ($presentation->children() as $child) {
+            $target = self::findTargetIdentifier($child);
+            if ($target !== null) {
+                return $target;
+            }
+        }
+
+        return null;
     }
 }
