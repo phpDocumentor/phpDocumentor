@@ -30,8 +30,10 @@ use phpDocumentor\Reflection\Types\AggregatedType;
 use phpDocumentor\Reflection\Types\Array_;
 use phpDocumentor\Reflection\Types\Callable_;
 use phpDocumentor\Reflection\Types\CallableParameter;
+use phpDocumentor\Reflection\Types\Compound;
 use phpDocumentor\Reflection\Types\Intersection;
 use phpDocumentor\Reflection\Types\Iterable_;
+use phpDocumentor\Reflection\Types\Mixed_;
 use phpDocumentor\Reflection\Types\Nullable;
 use phpDocumentor\Reflection\Types\Object_;
 
@@ -124,8 +126,15 @@ final class ResolverTypeProvider implements TypeProvider
             $children = [];
             $parts = [];
             if ($type->getOriginalKeyType() === null) {
+                if ($type->getValueType() instanceof Mixed_) {
+                    return new Node(TypePresentationKind::Named, 'array');
+                }
+
                 $children[] = $this->present($type->getValueType());
-                $parts = [new ChildPart(0), new LiteralPart('[]')];
+                $parts = [new LiteralPart('('), new ChildPart(0), new LiteralPart(')[]')];
+                if (! $type->getValueType() instanceof Compound) {
+                    $parts = [new ChildPart(0), new LiteralPart('[]')];
+                }
             } else {
                 $children[] = $this->present($type->getKeyType());
                 $children[] = $this->present($type->getValueType());
@@ -142,6 +151,10 @@ final class ResolverTypeProvider implements TypeProvider
         }
 
         if ($type instanceof Callable_) {
+            if ($type->getParameters() === [] && $type->getReturnType() === null) {
+                return new Node(TypePresentationKind::Named, (string) $type);
+            }
+
             $children = [];
             $parts = [new LiteralPart($type->getIdentifier() . '(')];
             foreach ($type->getParameters() as $index => $parameter) {
@@ -205,12 +218,16 @@ final class ResolverTypeProvider implements TypeProvider
     private function presentCallableParameter(CallableParameter $parameter): TypePresentation
     {
         $suffix = '';
-        if ($parameter->isReference()) {
-            $suffix .= ' &';
+        if ($parameter->getName() !== null) {
+            $suffix = ' ';
         }
 
         if ($parameter->isVariadic()) {
             $suffix .= '...';
+        }
+
+        if ($parameter->isReference()) {
+            $suffix .= '&';
         }
 
         if ($parameter->getName() !== null) {

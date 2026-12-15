@@ -27,7 +27,9 @@ use phpDocumentor\Reflection\Types\Array_;
 use phpDocumentor\Reflection\Types\Callable_;
 use phpDocumentor\Reflection\Types\CallableParameter;
 use phpDocumentor\Reflection\Types\Compound;
+use phpDocumentor\Reflection\Types\Integer;
 use phpDocumentor\Reflection\Types\Iterable_;
+use phpDocumentor\Reflection\Types\Mixed_;
 use phpDocumentor\Reflection\Types\Nullable;
 use phpDocumentor\Reflection\Types\Object_;
 use phpDocumentor\Reflection\Types\String_;
@@ -92,6 +94,27 @@ final class ResolverTypeProviderTest extends TestCase
         self::assertNotNull($presentation);
         self::assertSame(TypePresentationKind::Named, $presentation->kind());
         self::assertSame('string', $presentation->text());
+    }
+
+    public function testPreservesTheLegacyShortFormForUntypedArrays(): void
+    {
+        $presentation = $this->provider->provide(new Array_());
+
+        self::assertNotNull($presentation);
+        self::assertSame(TypePresentationKind::Named, $presentation->kind());
+        self::assertSame('array', $presentation->text());
+    }
+
+    public function testPreservesKeyedArraySyntaxWithUnionKeysAndMixedValues(): void
+    {
+        $presentation = $this->provider->provide(new Array_(
+            new Mixed_(),
+            new Compound([new String_(), new Integer()]),
+        ));
+
+        self::assertNotNull($presentation);
+        self::assertSame(TypePresentationKind::Composite, $presentation->kind());
+        self::assertSame('array<string|int, mixed>', $presentation->text());
     }
 
     public function testRecursivelyRepresentsNullableGenericAndArrayTypes(): void
@@ -183,6 +206,30 @@ final class ResolverTypeProviderTest extends TestCase
             '\\App\\Response',
             $presentation->children()[1]->target()?->identifier(),
         );
+    }
+
+    public function testEmptyCallablePreservesItsLegacyText(): void
+    {
+        $presentation = $this->provider->provide(new Callable_());
+
+        self::assertNotNull($presentation);
+        self::assertSame(TypePresentationKind::Named, $presentation->kind());
+        self::assertSame('callable', $presentation->text());
+    }
+
+    public function testCallableParameterSyntaxPreservesReferenceVariadicAndNameMarkers(): void
+    {
+        $presentation = $this->provider->provide(new Callable_(
+            parameters: [new CallableParameter(new String_(), 'value', true, true, true)],
+        ));
+
+        self::assertNotNull($presentation);
+        $parameter = $presentation->children()[0];
+        $parts = $parameter->syntax()?->parts();
+        self::assertNotNull($parts);
+        $suffix = $parts[1];
+        self::assertInstanceOf(LiteralPart::class, $suffix);
+        self::assertSame(' ...&$value=', $suffix->text());
     }
 
     private static function findTargetIdentifier(TypePresentation $presentation): string|null

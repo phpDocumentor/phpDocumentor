@@ -20,6 +20,7 @@ use phpDocumentor\Presentation\Type\TypeRenderer;
 use phpDocumentor\Reflection\Fqsen;
 use phpDocumentor\Reflection\PseudoTypes\Generic;
 use phpDocumentor\Reflection\Type;
+use phpDocumentor\Reflection\Types\Callable_;
 use phpDocumentor\Reflection\Types\Compound;
 use phpDocumentor\Reflection\Types\Nullable;
 use phpDocumentor\Reflection\Types\Object_;
@@ -161,6 +162,16 @@ final class TypePresentationRenderingTest extends TestCase
         self::assertSame(
             'classes/App.User.html|null',
             $this->service->render($presentation, LinkRenderer::PRESENTATION_URL),
+        );
+    }
+
+    public function testEmptyCallablePresentationPreservesExistingText(): void
+    {
+        $presentation = $this->service->provide(new Callable_());
+
+        self::assertSame(
+            'callable',
+            $this->service->render($presentation, LinkRenderer::PRESENTATION_NORMAL),
         );
     }
 

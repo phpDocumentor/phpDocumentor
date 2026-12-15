@@ -533,16 +533,20 @@ final class Extension extends AbstractExtension implements ExtensionInterface, G
             }
         }
 
-        if (is_array($value) && $this->typePresentationService !== null) {
+        if (is_array($value) && $value !== [] && $this->typePresentationService !== null) {
             $types = array_filter($value, static fn ($item): bool => $item instanceof Type);
             if (count($types) === count($value)) {
                 $service = $this->typePresentationService->withRenderer($routeRenderer);
 
                 return array_map(
-                    static fn (Type $type): string|array => $service->render(
-                        $service->provide($type),
-                        $presentation,
-                    ),
+                    static function (Type $type) use ($routeRenderer, $service, $presentation): string|array {
+                        $typePresentation = $service->provide($type);
+                        if ($typePresentation === null) {
+                            return $routeRenderer->render($type, $presentation);
+                        }
+
+                        return $service->render($typePresentation, $presentation);
+                    },
                     $value,
                 );
             }

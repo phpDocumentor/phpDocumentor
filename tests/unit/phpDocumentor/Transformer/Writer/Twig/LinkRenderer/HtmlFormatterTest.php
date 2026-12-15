@@ -28,4 +28,14 @@ final class HtmlFormatterTest extends TestCase
     {
         self::assertSame('<App&User>', (new HtmlFormatter())->formatLiteral('<App&User>', 'url'));
     }
+
+    public function testEscapesOpaqueTextAndUrlWhenFormattingHtml(): void
+    {
+        $target = new Target('<script>alert(1)</script>', 'https://example.test/?a=1&b=2');
+
+        self::assertSame(
+            '<a href="https://example.test/?a=1&amp;b=2">&lt;script&gt;alert(1)&lt;/script&gt;</a>',
+            (new HtmlFormatter())->format($target),
+        );
+    }
 }

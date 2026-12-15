@@ -41,8 +41,10 @@ class HtmlFormatter
             return $target->getUrl() ?? $target->getTitle();
         }
 
+        $title = $this->escaper->escape($target->getTitle(), 'html');
+
         return $this->decorateWithAnchor(
-            $this->decorateWithAbbreviation($target->getTitle(), $target),
+            $this->decorateWithAbbreviation($title, $target),
             $target,
         );
     }
@@ -53,7 +55,11 @@ class HtmlFormatter
             return $caption;
         }
 
-        return sprintf('<abbr title="%s">%s</abbr>', $caption, $target->getAbbreviation());
+        return sprintf(
+            '<abbr title="%s">%s</abbr>',
+            $caption,
+            $this->escaper->escape($target->getAbbreviation(), 'html'),
+        );
     }
 
     private function decorateWithAnchor(string $caption, Target $target): string
@@ -62,6 +68,10 @@ class HtmlFormatter
             return $caption;
         }
 
-        return sprintf('<a href="%s">%s</a>', $target->getUrl(), $caption);
+        return sprintf(
+            '<a href="%s">%s</a>',
+            $this->escaper->escape($target->getUrl(), 'html'),
+            $caption,
+        );
     }
 }
