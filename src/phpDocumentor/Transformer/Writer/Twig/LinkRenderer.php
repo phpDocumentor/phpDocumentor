@@ -13,10 +13,15 @@ declare(strict_types=1);
 
 namespace phpDocumentor\Transformer\Writer\Twig;
 
+use InvalidArgumentException;
 use phpDocumentor\Descriptor\Descriptor;
 use phpDocumentor\Descriptor\Interfaces\DocumentationSetInterface;
 use phpDocumentor\Descriptor\Interfaces\ProjectInterface;
 use phpDocumentor\FileSystem\Path;
+use phpDocumentor\Presentation\Type\ChildPart;
+use phpDocumentor\Presentation\Type\LiteralPart;
+use phpDocumentor\Presentation\Type\TypePresentation;
+use phpDocumentor\Presentation\Type\TypeRenderer;
 use phpDocumentor\Reflection\DocBlock\Tags\Reference;
 use phpDocumentor\Reflection\Fqsen;
 use phpDocumentor\Reflection\Type;
@@ -35,7 +40,7 @@ use RuntimeException;
 /**
  * Renders an HTML anchor pointing to the location of the provided element.
  */
-class LinkRenderer implements LinkRendererInterface
+class LinkRenderer implements LinkRendererInterface, TypeRenderer
 {
     final public const PRESENTATION_NONE = '';
     final public const PRESENTATION_NORMAL = 'normal';
@@ -128,8 +133,12 @@ class LinkRenderer implements LinkRendererInterface
      *
      * @return string|list<string>
      */
-    public function render($value, string $presentation)
+    public function render($value, string $presentation): string|array
     {
+        if ($value instanceof TypePresentation) {
+            return $this->renderPresentation($value, $presentation);
+        }
+
         foreach ($this->adapters as $adapter) {
             if ($adapter->supports($value) === false) {
                 continue;
@@ -141,6 +150,44 @@ class LinkRenderer implements LinkRendererInterface
         throw new RuntimeException(
             'The last adapter should have been a cap that accepts anything, this should not happen',
         );
+    }
+
+    private function renderPresentation(TypePresentation $presentation, string $mode): string
+    {
+        if ($presentation->kind()->value !== 'composite') {
+            $target = $presentation->target();
+            if ($target !== null && $target->origin()->value === 'local') {
+                try {
+                    return (string) $this->render(new Fqsen($target->identifier()), $mode);
+                } catch (InvalidArgumentException) {
+                    // Fall back to the presentation text when the target is not an FQSEN.
+                }
+            }
+
+            return $this->htmlFormatter->format(new LinkRenderer\Target($presentation->text(), null, $mode));
+        }
+
+        $syntax = $presentation->syntax();
+        if ($syntax === null) {
+            return $this->htmlFormatter->format(new LinkRenderer\Target($presentation->text(), null, $mode));
+        }
+
+        $children = $presentation->children();
+        $result = '';
+        foreach ($syntax->parts() as $part) {
+            if ($part instanceof LiteralPart) {
+                $result .= $part->text();
+                continue;
+            }
+
+            if (! $part instanceof ChildPart || ! isset($children[$part->index()])) {
+                continue;
+            }
+
+            $result .= $this->renderPresentation($children[$part->index()], $mode);
+        }
+
+        return $result;
     }
 
     /** @return array<array-key, LinkRendererInterface> */
