@@ -117,6 +117,6 @@ final class ExtensionHandlerTest extends TestCase
 
         $warnings = $output->fetch();
         self::assertStringContainsString('[WARNING]', $warnings);
-        self::assertStringContainsString($invalidExtension->url(), $warnings);
+        self::assertStringContainsString($invalidExtension->url(), str_replace('\\', '/', $warnings));
     }
 }
