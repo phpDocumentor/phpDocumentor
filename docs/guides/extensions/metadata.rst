@@ -60,10 +60,11 @@ is a reflection *strategy*. It receives the parsed PHP nodes, and decides with `
 .. include:: ./examples/Hooks/ActionFactory.php
     :code: php
 
-- ``matches()`` accepts a function call to ``do_action()`` (or a variant) while the element being reflected, on top
-  of the context stack, can hold metadata.
+- ``matches()`` receives each top-level statement in the method body. In the example, the statement is an
+  ``Expression`` whose ``expr`` is a ``FuncCall`` to ``do_action()``. A call inside an ``if`` block is not passed
+  to this strategy on its own.
 - ``doCreate()`` adds a ``Hooks`` object to that element, if it does not have one yet, and records the action in it.
-  The docblock above the call becomes the description of the action.
+  Read the first argument from the call and the docblock from the enclosing statement.
 
 Register the strategy in the container with the ``phpdoc.reflection.strategy`` tag:
 
