@@ -17,8 +17,14 @@ use org\bovigo\vfs\vfsStream;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Event\ConsoleCommandEvent;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\BufferedOutput;
 
+use function file_get_contents;
 use function iterator_to_array;
+use function str_replace;
 
 #[CoversClass(ExtensionHandler::class)]
 final class ExtensionHandlerTest extends TestCase
@@ -85,5 +91,32 @@ final class ExtensionHandlerTest extends TestCase
         $extensionHandler = ExtensionHandler::getInstance([$extensionsDir->url()]);
         $manifests = iterator_to_array($extensionHandler->loadExtensions());
         self::assertCount(1, $manifests);
+    }
+
+    public function testInvalidManifestIsSkippedWithAWarning(): void
+    {
+        $fixturesDir = __DIR__ . '/../../../data/extensions';
+        $manifest = file_get_contents($fixturesDir . '/example/manifest.xml');
+        self::assertIsString($manifest);
+
+        $root = vfsStream::setup();
+        $extensionsDir = vfsStream::newDirectory('extensions');
+        $root->addChild($extensionsDir);
+        $invalidExtension = vfsStream::newDirectory('invalid');
+        $invalidExtension->addChild(vfsStream::newFile('manifest.xml')->withContent(
+            str_replace('phpdocumentor/directives', 'invalid-name', $manifest),
+        ));
+        $extensionsDir->addChild($invalidExtension);
+        vfsStream::copyFromFileSystem($fixturesDir, $extensionsDir);
+
+        $extensionHandler = ExtensionHandler::getInstance([$extensionsDir->url()]);
+        self::assertSame(['phpDocumentor\\Example\\Extension'], iterator_to_array($extensionHandler->loadExtensions()));
+
+        $output = new BufferedOutput();
+        $extensionHandler->onBoot(new ConsoleCommandEvent(new Command('run'), new ArrayInput([]), $output));
+
+        $warnings = $output->fetch();
+        self::assertStringContainsString('[WARNING]', $warnings);
+        self::assertStringContainsString($invalidExtension->url(), $warnings);
     }
 }
