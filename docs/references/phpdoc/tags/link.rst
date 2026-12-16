@@ -32,17 +32,15 @@ defined by this occurrence.
 Effects in phpDocumentor
 ------------------------
 
-.. important::
+The default HTML template shows a standalone ``@link`` in the element's Tags
+section. It uses the description as the link text when supplied, and the URI
+otherwise.
 
-   The effects of the inline version of this tag are not yet fully implemented
-   in phpDocumentor 3. There's only URI support (i.e. no support for
-   *Structural Elements*), and even that is available only in long descriptions.
+An inline ``{@link ...}`` renders as a link in a long description. Provide a
+description after the URI to give the link visible text. In a summary, the
+inline tag appears as literal text.
 
-*Structural Elements*, or inline text in a long description, tagged with
-the ``@link`` tag will show a link in their description.
-
-If a description is provided with the tag then this will be used as link text
-instead of the URL itself.
+Use :doc:`@see <see>` to refer to another structural element.
 
 Examples
 --------
@@ -70,7 +68,7 @@ Inline tag:
     /**
      * This method counts the occurrences of Foo.
      *
-     * When no more Foo ({@link https://example.com/my/bar}) are given,
+     * When no more Foo ({@link https://example.com/my/bar Foo docs}) are given,
      * this function will add one as there must always be one Foo.
      *
      * @return int Indicates the number of items.
