@@ -14,11 +14,26 @@ declare(strict_types=1);
 namespace phpDocumentor\Transformer\Writer\Twig\LinkRenderer;
 
 use phpDocumentor\Transformer\Writer\Twig\LinkRenderer;
+use Twig\Runtime\EscaperRuntime;
 
 use function sprintf;
 
 class HtmlFormatter
 {
+    public function __construct(
+        private readonly EscaperRuntime $escaper = new EscaperRuntime(),
+    ) {
+    }
+
+    public function formatLiteral(string $literal, string $presentation): string
+    {
+        if ($presentation === LinkRenderer::PRESENTATION_URL) {
+            return $literal;
+        }
+
+        return $this->escaper->escape($literal, 'html');
+    }
+
     public function format(Target $target): string
     {
         // plain text presentation of the url of the target, or if that is null for some reason: the title.
@@ -26,8 +41,10 @@ class HtmlFormatter
             return $target->getUrl() ?? $target->getTitle();
         }
 
+        $title = $this->escaper->escape($target->getTitle(), 'html');
+
         return $this->decorateWithAnchor(
-            $this->decorateWithAbbreviation($target->getTitle(), $target),
+            $this->decorateWithAbbreviation($title, $target),
             $target,
         );
     }
@@ -38,7 +55,11 @@ class HtmlFormatter
             return $caption;
         }
 
-        return sprintf('<abbr title="%s">%s</abbr>', $caption, $target->getAbbreviation());
+        return sprintf(
+            '<abbr title="%s">%s</abbr>',
+            $caption,
+            $this->escaper->escape($target->getAbbreviation(), 'html'),
+        );
     }
 
     private function decorateWithAnchor(string $caption, Target $target): string
@@ -47,6 +68,10 @@ class HtmlFormatter
             return $caption;
         }
 
-        return sprintf('<a href="%s">%s</a>', $target->getUrl(), $caption);
+        return sprintf(
+            '<a href="%s">%s</a>',
+            $this->escaper->escape($target->getUrl(), 'html'),
+            $caption,
+        );
     }
 }
