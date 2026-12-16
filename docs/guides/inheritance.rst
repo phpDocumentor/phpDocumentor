@@ -121,6 +121,10 @@ As with classes, each of the above will only be inherited if the redefined metho
 element that is to be inherited. So, for example, if the DocBlock of the redefined method has a summary then it will
 not receive the overridden method's summary.
 
+For each parameter without a matching ``@param`` tag on the overriding method, phpDocumentor inherits the
+description from the parent method's parameter with the same name. The overriding method can document an
+additional parameter with its own ``@param`` tag and still inherit descriptions for the other parameters.
+
 Related topics
 --------------
 
