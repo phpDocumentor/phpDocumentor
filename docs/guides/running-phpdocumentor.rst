@@ -156,12 +156,19 @@ It is possible to influence this behaviour using a series of options that affect
 provided in the documentation.
 
 **--visibility and --parseprivate**
-    To change which elements are shown in the documentation based on their visibility you can use the ``--visibility``
-    option. This option accepts a comma-separated list of the visibilities supported by PHP (public, protected or private),
-    the value 'api' to only document items that have the :doc:`../references/phpdoc/tags/api` tag associated with them or
-    the value 'internal' to show all elements including those marked with the :doc:`../references/phpdoc/tags/internal` tag.
-    This latter option (``--visibility=internal``) is deprecates the ``--parseprivate`` option as it is superseded by this
-    option.
+    Use ``--visibility`` with a comma-separated list of ``public``, ``protected``, ``private``, ``api`` and ``internal``.
+
+    * ``public``, ``protected`` and ``private`` select members by their PHP visibility.
+    * ``api`` on its own selects only members tagged with :doc:`../references/phpdoc/tags/api`.
+      Combine it with a PHP visibility to include both sets. For example, ``--visibility=public,api`` includes public
+      members and members tagged with ``@api`` across all three PHP visibilities.
+    * ``internal`` allows elements tagged with :doc:`../references/phpdoc/tags/internal` within the selection.
+      For example, ``--visibility=public,internal`` includes public members with or without ``@internal``.
+      On its own, ``--visibility=internal`` selects all three PHP visibilities and includes ``@internal`` elements.
+
+    An element tagged with both ``@api`` and ``@internal`` also requires ``internal``. The
+    :doc:`../references/phpdoc/tags/ignore` tag still excludes elements.
+    Use ``--visibility=internal`` in place of the deprecated ``--parseprivate`` option.
 
 **--ignore-tags**
     Now that you know how to change the list of elements that can be displayed, you can even influence which tags are
