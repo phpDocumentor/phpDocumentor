@@ -8,6 +8,7 @@ namespace Marios;
  * Entrypoint for this pizza ordering application.
  *
  * This class provides an interface through which you can order pizza's and pasta's from Mario's Pizzeria.
+ * See the {@link https://example.com/menu online menu} for available pizzas.
  *
  * We have:
  * - American pizzas

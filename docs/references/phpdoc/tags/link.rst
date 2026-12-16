@@ -37,8 +37,7 @@ section. It uses the description as the link text when supplied, and the URI
 otherwise.
 
 An inline ``{@link ...}`` renders as a link in a long description. Provide a
-description after the URI to give the link visible text. In a summary, the
-inline tag appears as literal text.
+description after the URI to give the link visible text.
 
 Use :doc:`@see <see>` to refer to another structural element.
 
