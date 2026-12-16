@@ -13,6 +13,12 @@ declare(strict_types=1);
 
 namespace phpDocumentor\Presentation\Type;
 
+/**
+ * Renders a type presentation for a specific output format or context.
+ *
+ * @api
+ * @package phpDocumentor/presentation
+ */
 interface TypeRenderer
 {
     /** @return string|list<string> */

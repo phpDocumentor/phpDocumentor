@@ -13,6 +13,12 @@ declare(strict_types=1);
 
 namespace phpDocumentor\Presentation\Type;
 
+/**
+ * A format-neutral presentation tree node consumed by renderers.
+ *
+ * @api
+ * @package phpDocumentor/presentation
+ */
 interface TypePresentation
 {
     public function text(): string;

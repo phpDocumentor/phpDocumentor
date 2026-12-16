@@ -13,6 +13,12 @@ declare(strict_types=1);
 
 namespace phpDocumentor\Presentation\Type;
 
+/**
+ * An abstract target associated with a named type presentation node.
+ *
+ * @api
+ * @package phpDocumentor/presentation
+ */
 interface TypeTarget
 {
     public function identifier(): string;

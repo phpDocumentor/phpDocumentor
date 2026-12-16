@@ -13,6 +13,12 @@ declare(strict_types=1);
 
 namespace phpDocumentor\Presentation\Type;
 
+/**
+ * Describes the ordered syntax parts used to render a composite type node.
+ *
+ * @api
+ * @package phpDocumentor/presentation
+ */
 interface TypeSyntax
 {
     /** @return list<TypeSyntaxPart> */

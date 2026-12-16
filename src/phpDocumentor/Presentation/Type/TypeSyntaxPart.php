@@ -15,6 +15,9 @@ namespace phpDocumentor\Presentation\Type;
 
 /**
  * A single instruction in the syntax used to compose a type node's text.
+ *
+ * @api
+ * @package phpDocumentor/presentation
  */
 interface TypeSyntaxPart
 {
