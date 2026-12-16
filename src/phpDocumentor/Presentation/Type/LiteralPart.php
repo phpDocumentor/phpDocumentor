@@ -13,6 +13,9 @@ declare(strict_types=1);
 
 namespace phpDocumentor\Presentation\Type;
 
+/**
+ * A fixed piece of syntax, such as a separator, delimiter, or type keyword.
+ */
 final readonly class LiteralPart implements TypeSyntaxPart
 {
     public function __construct(private string $text)

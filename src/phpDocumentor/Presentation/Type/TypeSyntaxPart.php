@@ -13,6 +13,9 @@ declare(strict_types=1);
 
 namespace phpDocumentor\Presentation\Type;
 
+/**
+ * A single instruction in the syntax used to compose a type node's text.
+ */
 interface TypeSyntaxPart
 {
 }
