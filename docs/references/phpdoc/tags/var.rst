@@ -103,6 +103,26 @@ Even compound class constant and property statements may be documented:
             $description = 'Default description';
     }
 
+With constructor property promotion, an inline ``@var`` DocBlock immediately
+before the promoted declaration describes the property. A :doc:`@param <param>`
+tag in the constructor's DocBlock describes the constructor parameter. Use both
+tags to provide a description for each in the generated documentation.
+
+.. code-block:: php
+   :linenos:
+
+    class Preferences
+    {
+        /**
+         * @param string $locale Locale to use when creating the preferences.
+         */
+        public function __construct(
+            /** @var string Locale stored on the object. */
+            public string $locale,
+        ) {
+        }
+    }
+
 .. _constant: https://www.php.net/language.constants
 .. _property: https://www.php.net/language.oop5.properties
 .. _variable: https://www.php.net/language.variables
