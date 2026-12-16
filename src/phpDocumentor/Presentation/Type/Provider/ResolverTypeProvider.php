@@ -24,10 +24,10 @@ use phpDocumentor\Presentation\Type\Mapper\NullableTypeMapper;
 use phpDocumentor\Presentation\Type\Mapper\ObjectTypeMapper;
 use phpDocumentor\Presentation\Type\Mapper\TypePresentationMapper;
 use phpDocumentor\Presentation\Type\Mapper\TypePresentationMapperContext;
+use phpDocumentor\Presentation\Type\NamedTypeNode;
+use phpDocumentor\Presentation\Type\OpaqueTypeNode;
 use phpDocumentor\Presentation\Type\Target;
-use phpDocumentor\Presentation\Type\TypeNode;
 use phpDocumentor\Presentation\Type\TypePresentation;
-use phpDocumentor\Presentation\Type\TypePresentationKind;
 use phpDocumentor\Presentation\Type\TypeProvider;
 use phpDocumentor\Reflection\Fqsen;
 use phpDocumentor\Reflection\Type;
@@ -75,12 +75,11 @@ final class ResolverTypeProvider implements TypeProvider, TypePresentationMapper
             }
         }
 
-        return new TypeNode(
-            str_starts_with($type::class, 'phpDocumentor\\Reflection\\Types\\')
-                ? TypePresentationKind::Named
-                : TypePresentationKind::Opaque,
-            (string) $type,
-        );
+        if (str_starts_with($type::class, 'phpDocumentor\\Reflection\\Types\\')) {
+            return new NamedTypeNode((string) $type);
+        }
+
+        return new OpaqueTypeNode((string) $type);
     }
 
     public function presentObjectName(string $text, Fqsen|null $fqsen): TypePresentation
@@ -89,6 +88,6 @@ final class ResolverTypeProvider implements TypeProvider, TypePresentationMapper
             ? new Target((string) $fqsen)
             : null;
 
-        return new TypeNode(TypePresentationKind::Named, $text, $target);
+        return new NamedTypeNode($text, $target);
     }
 }

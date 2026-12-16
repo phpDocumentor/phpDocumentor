@@ -14,11 +14,11 @@ declare(strict_types=1);
 namespace phpDocumentor\Presentation\Type\Mapper;
 
 use phpDocumentor\Presentation\Type\ChildPart;
+use phpDocumentor\Presentation\Type\CompositeTypeNode;
 use phpDocumentor\Presentation\Type\LiteralPart;
+use phpDocumentor\Presentation\Type\NamedTypeNode;
 use phpDocumentor\Presentation\Type\Syntax;
-use phpDocumentor\Presentation\Type\TypeNode;
 use phpDocumentor\Presentation\Type\TypePresentation;
-use phpDocumentor\Presentation\Type\TypePresentationKind;
 use phpDocumentor\Reflection\Type;
 use phpDocumentor\Reflection\Types\Array_;
 use phpDocumentor\Reflection\Types\Compound;
@@ -37,7 +37,7 @@ final class ArrayTypeMapper implements TypePresentationMapper
     {
         assert($type instanceof Array_);
         if ($type->getOriginalKeyType() === null && $type->getValueType() instanceof Mixed_) {
-            return new TypeNode(TypePresentationKind::Named, 'array');
+            return new NamedTypeNode('array');
         }
 
         if ($type->getOriginalKeyType() === null) {
@@ -46,13 +46,11 @@ final class ArrayTypeMapper implements TypePresentationMapper
                 ? [new LiteralPart('('), new ChildPart(0), new LiteralPart(')[]')]
                 : [new ChildPart(0), new LiteralPart('[]')];
 
-            return new TypeNode(TypePresentationKind::Composite, (string) $type, null, [$value], new Syntax($parts));
+            return new CompositeTypeNode((string) $type, [$value], new Syntax($parts));
         }
 
-        return new TypeNode(
-            TypePresentationKind::Composite,
+        return new CompositeTypeNode(
             (string) $type,
-            null,
             [$context->map($type->getKeyType()), $context->map($type->getValueType())],
             new Syntax([
                 new LiteralPart('array<'),

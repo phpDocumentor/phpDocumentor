@@ -14,11 +14,11 @@ declare(strict_types=1);
 namespace phpDocumentor\Presentation\Type\Mapper;
 
 use phpDocumentor\Presentation\Type\ChildPart;
+use phpDocumentor\Presentation\Type\CompositeTypeNode;
 use phpDocumentor\Presentation\Type\LiteralPart;
+use phpDocumentor\Presentation\Type\NamedTypeNode;
 use phpDocumentor\Presentation\Type\Syntax;
-use phpDocumentor\Presentation\Type\TypeNode;
 use phpDocumentor\Presentation\Type\TypePresentation;
-use phpDocumentor\Presentation\Type\TypePresentationKind;
 use phpDocumentor\Reflection\Type;
 use phpDocumentor\Reflection\Types\Nullable;
 
@@ -35,11 +35,9 @@ final class NullableTypeMapper implements TypePresentationMapper
     {
         assert($type instanceof Nullable);
 
-        return new TypeNode(
-            TypePresentationKind::Composite,
+        return new CompositeTypeNode(
             (string) $type,
-            null,
-            [$context->map($type->getActualType()), new TypeNode(TypePresentationKind::Named, 'null')],
+            [$context->map($type->getActualType()), new NamedTypeNode('null')],
             new Syntax([new ChildPart(0), new LiteralPart('|'), new ChildPart(1)]),
         );
     }

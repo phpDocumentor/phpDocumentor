@@ -15,8 +15,6 @@ namespace phpDocumentor\Presentation\Type;
 
 interface TypePresentation
 {
-    public function kind(): TypePresentationKind;
-
     public function text(): string;
 
     public function target(): TypeTarget|null;

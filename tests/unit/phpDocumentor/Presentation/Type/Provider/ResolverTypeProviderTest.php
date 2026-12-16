@@ -16,9 +16,11 @@ namespace phpDocumentor\Presentation\Type\Provider;
 use phpDocumentor\Descriptor\ApiSetDescriptor;
 use phpDocumentor\Descriptor\ClassDescriptor;
 use phpDocumentor\Faker\Faker;
+use phpDocumentor\Presentation\Type\CompositeTypeNode;
 use phpDocumentor\Presentation\Type\LiteralPart;
+use phpDocumentor\Presentation\Type\NamedTypeNode;
+use phpDocumentor\Presentation\Type\OpaqueTypeNode;
 use phpDocumentor\Presentation\Type\TypePresentation;
-use phpDocumentor\Presentation\Type\TypePresentationKind;
 use phpDocumentor\Reflection\Fqsen;
 use phpDocumentor\Reflection\PseudoTypes\Generic;
 use phpDocumentor\Reflection\PseudoTypes\List_;
@@ -61,7 +63,7 @@ final class ResolverTypeProviderTest extends TestCase
         $presentation = $this->provider->provide(new Object_(new Fqsen('\\App\\User')));
 
         self::assertNotNull($presentation);
-        self::assertSame(TypePresentationKind::Named, $presentation->kind());
+        self::assertInstanceOf(NamedTypeNode::class, $presentation);
         self::assertSame('\\App\\User', $presentation->text());
         self::assertNotNull($presentation->target());
         self::assertSame('\\App\\User', $presentation->target()?->identifier());
@@ -81,7 +83,7 @@ final class ResolverTypeProviderTest extends TestCase
         ]));
 
         self::assertNotNull($presentation);
-        self::assertSame(TypePresentationKind::Composite, $presentation->kind());
+        self::assertInstanceOf(CompositeTypeNode::class, $presentation);
         self::assertCount(2, $presentation->children());
         self::assertSame('\\App\\User', $presentation->children()[0]->target()?->identifier());
         self::assertSame('\\App\\Group', $presentation->children()[1]->target()?->identifier());
@@ -92,7 +94,7 @@ final class ResolverTypeProviderTest extends TestCase
         $presentation = $this->provider->provide(new String_());
 
         self::assertNotNull($presentation);
-        self::assertSame(TypePresentationKind::Named, $presentation->kind());
+        self::assertInstanceOf(NamedTypeNode::class, $presentation);
         self::assertSame('string', $presentation->text());
     }
 
@@ -101,7 +103,7 @@ final class ResolverTypeProviderTest extends TestCase
         $presentation = $this->provider->provide(new Array_());
 
         self::assertNotNull($presentation);
-        self::assertSame(TypePresentationKind::Named, $presentation->kind());
+        self::assertInstanceOf(NamedTypeNode::class, $presentation);
         self::assertSame('array', $presentation->text());
     }
 
@@ -113,7 +115,7 @@ final class ResolverTypeProviderTest extends TestCase
         ));
 
         self::assertNotNull($presentation);
-        self::assertSame(TypePresentationKind::Composite, $presentation->kind());
+        self::assertInstanceOf(CompositeTypeNode::class, $presentation);
         self::assertSame('array<string|int, mixed>', $presentation->text());
     }
 
@@ -130,7 +132,7 @@ final class ResolverTypeProviderTest extends TestCase
         $presentation = $this->provider->provide($type);
 
         self::assertNotNull($presentation);
-        self::assertSame(TypePresentationKind::Composite, $presentation->kind());
+        self::assertInstanceOf(CompositeTypeNode::class, $presentation);
         self::assertCount(2, $presentation->children());
         self::assertCount(2, $presentation->children()[0]->children());
         self::assertSame(
@@ -151,7 +153,7 @@ final class ResolverTypeProviderTest extends TestCase
         $presentation = $this->provider->provide($type);
 
         self::assertNotNull($presentation);
-        self::assertSame(TypePresentationKind::Opaque, $presentation->kind());
+        self::assertInstanceOf(OpaqueTypeNode::class, $presentation);
         self::assertSame('unknown-type-form', $presentation->text());
     }
 
@@ -165,7 +167,7 @@ final class ResolverTypeProviderTest extends TestCase
         $presentation = $this->provider->provide($type);
 
         self::assertNotNull($presentation);
-        self::assertSame(TypePresentationKind::Composite, $presentation->kind());
+        self::assertInstanceOf(CompositeTypeNode::class, $presentation);
         self::assertNotNull($presentation->syntax());
         self::assertSame('\\App\\User', self::findTargetIdentifier($presentation));
         $literal = $presentation->syntax()?->parts()[0];
@@ -213,7 +215,7 @@ final class ResolverTypeProviderTest extends TestCase
         $presentation = $this->provider->provide(new Callable_());
 
         self::assertNotNull($presentation);
-        self::assertSame(TypePresentationKind::Named, $presentation->kind());
+        self::assertInstanceOf(NamedTypeNode::class, $presentation);
         self::assertSame('callable', $presentation->text());
     }
 

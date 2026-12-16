@@ -14,11 +14,11 @@ declare(strict_types=1);
 namespace phpDocumentor\Presentation\Type\Mapper;
 
 use phpDocumentor\Presentation\Type\ChildPart;
+use phpDocumentor\Presentation\Type\CompositeTypeNode;
 use phpDocumentor\Presentation\Type\LiteralPart;
+use phpDocumentor\Presentation\Type\NamedTypeNode;
 use phpDocumentor\Presentation\Type\Syntax;
-use phpDocumentor\Presentation\Type\TypeNode;
 use phpDocumentor\Presentation\Type\TypePresentation;
-use phpDocumentor\Presentation\Type\TypePresentationKind;
 use phpDocumentor\Reflection\Type;
 use phpDocumentor\Reflection\Types\Callable_;
 use phpDocumentor\Reflection\Types\CallableParameter;
@@ -37,7 +37,7 @@ final class CallableTypeMapper implements TypePresentationMapper
     {
         assert($type instanceof Callable_);
         if ($type->getParameters() === [] && $type->getReturnType() === null) {
-            return new TypeNode(TypePresentationKind::Named, (string) $type);
+            return new NamedTypeNode((string) $type);
         }
 
         $children = [];
@@ -58,7 +58,7 @@ final class CallableTypeMapper implements TypePresentationMapper
             $children[] = $context->map($type->getReturnType());
         }
 
-        return new TypeNode(TypePresentationKind::Composite, (string) $type, null, $children, new Syntax($parts));
+        return new CompositeTypeNode((string) $type, $children, new Syntax($parts));
     }
 
     private function presentParameter(
@@ -87,10 +87,8 @@ final class CallableTypeMapper implements TypePresentationMapper
             $parts[] = new LiteralPart($suffix);
         }
 
-        return new TypeNode(
-            TypePresentationKind::Composite,
+        return new CompositeTypeNode(
             (string) $parameter,
-            null,
             [$context->map($parameter->getType())],
             new Syntax($parts),
         );

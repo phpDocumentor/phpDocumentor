@@ -19,6 +19,7 @@ use phpDocumentor\Descriptor\Interfaces\DocumentationSetInterface;
 use phpDocumentor\Descriptor\Interfaces\ProjectInterface;
 use phpDocumentor\FileSystem\Path;
 use phpDocumentor\Presentation\Type\ChildPart;
+use phpDocumentor\Presentation\Type\CompositeTypeNode;
 use phpDocumentor\Presentation\Type\LiteralPart;
 use phpDocumentor\Presentation\Type\TypePresentation;
 use phpDocumentor\Presentation\Type\TypeRenderer;
@@ -155,7 +156,7 @@ class LinkRenderer implements LinkRendererInterface, TypeRenderer
     /** @return string|list<string> */
     private function renderPresentation(TypePresentation $presentation, string $mode): string|array
     {
-        if ($presentation->kind()->value !== 'composite') {
+        if (! $presentation instanceof CompositeTypeNode) {
             $target = $presentation->target();
             if ($target !== null && $target->origin()->value === 'local') {
                 try {
@@ -169,10 +170,6 @@ class LinkRenderer implements LinkRendererInterface, TypeRenderer
         }
 
         $syntax = $presentation->syntax();
-        if ($syntax === null) {
-            return $this->htmlFormatter->format(new LinkRenderer\Target($presentation->text(), null, $mode));
-        }
-
         $children = $presentation->children();
         $result = '';
         foreach ($syntax->parts() as $part) {
