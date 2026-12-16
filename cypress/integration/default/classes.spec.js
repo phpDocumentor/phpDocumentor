@@ -50,6 +50,13 @@ describe('Classes', function() {
                 .contains('This class provides an interface through which you can order pizza\'s and pasta\'s from Mario\'s Pizzeria.');
         });
 
+        it('Shows an inline link in the description', function () {
+            cy.get('.phpdocumentor-element.-class > .phpdocumentor-description')
+                .contains('a', 'online menu')
+                .should('have.text', 'online menu')
+                .and('have.attr', 'href', 'https://example.com/menu');
+        });
+
         it('Shows a class is readonly', function () {
             cy.visit('build/default/classes/Marios-Pizza.html');
             cy.get('.phpdocumentor-element.-class .phpdocumentor-label')
