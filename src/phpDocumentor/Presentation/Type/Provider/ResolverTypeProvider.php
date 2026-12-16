@@ -24,8 +24,8 @@ use phpDocumentor\Presentation\Type\Mapper\NullableTypeMapper;
 use phpDocumentor\Presentation\Type\Mapper\ObjectTypeMapper;
 use phpDocumentor\Presentation\Type\Mapper\TypePresentationMapper;
 use phpDocumentor\Presentation\Type\Mapper\TypePresentationMapperContext;
-use phpDocumentor\Presentation\Type\Node;
 use phpDocumentor\Presentation\Type\Target;
+use phpDocumentor\Presentation\Type\TypeNode;
 use phpDocumentor\Presentation\Type\TypePresentation;
 use phpDocumentor\Presentation\Type\TypePresentationKind;
 use phpDocumentor\Presentation\Type\TypeProvider;
@@ -75,7 +75,7 @@ final class ResolverTypeProvider implements TypeProvider, TypePresentationMapper
             }
         }
 
-        return new Node(
+        return new TypeNode(
             str_starts_with($type::class, 'phpDocumentor\\Reflection\\Types\\')
                 ? TypePresentationKind::Named
                 : TypePresentationKind::Opaque,
@@ -89,6 +89,6 @@ final class ResolverTypeProvider implements TypeProvider, TypePresentationMapper
             ? new Target((string) $fqsen)
             : null;
 
-        return new Node(TypePresentationKind::Named, $text, $target);
+        return new TypeNode(TypePresentationKind::Named, $text, $target);
     }
 }

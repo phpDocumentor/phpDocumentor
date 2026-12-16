@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace phpDocumentor\Presentation\Type;
 
-final readonly class Node implements TypePresentation
+final readonly class TypeNode implements TypePresentation
 {
     /** @param list<TypePresentation> $children */
     public function __construct(

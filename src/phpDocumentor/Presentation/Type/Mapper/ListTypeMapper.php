@@ -15,8 +15,8 @@ namespace phpDocumentor\Presentation\Type\Mapper;
 
 use phpDocumentor\Presentation\Type\ChildPart;
 use phpDocumentor\Presentation\Type\LiteralPart;
-use phpDocumentor\Presentation\Type\Node;
 use phpDocumentor\Presentation\Type\Syntax;
+use phpDocumentor\Presentation\Type\TypeNode;
 use phpDocumentor\Presentation\Type\TypePresentation;
 use phpDocumentor\Presentation\Type\TypePresentationKind;
 use phpDocumentor\Reflection\PseudoTypes\List_;
@@ -35,10 +35,10 @@ final class ListTypeMapper implements TypePresentationMapper
     {
         assert($type instanceof List_);
         if ($type->getOriginalValueType() === null) {
-            return new Node(TypePresentationKind::Named, (string) $type);
+            return new TypeNode(TypePresentationKind::Named, (string) $type);
         }
 
-        return new Node(
+        return new TypeNode(
             TypePresentationKind::Composite,
             (string) $type,
             null,
