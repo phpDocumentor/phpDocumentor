@@ -49,20 +49,4 @@ The transformation will use the ``twig`` writer to transform the ``custom.html.t
 ``custom.html.twig`` file should be placed in the ``.phpdoc/template`` directory. Or at the same level as the
 ``template.xml`` file.
 
-Overriding a guide template
----------------------------
-
-To override a Twig template used by the default guides, place it in ``.phpdoc/template`` next to your
-``phpdoc.dist.xml``, keeping its path relative to the built-in ``data/templates/default/guides/`` directory.
-For example, to override ``data/templates/default/guides/body/uml.html.twig``, create
-``.phpdoc/template/body/uml.html.twig`` with the following content:
-
-.. code-block:: twig
-
-    <figure class="phpdocumentor-uml-diagram">
-        {{ uml(node.value) }}
-    </figure>
-    <p class="diagram-note">This diagram is generated from PlantUML.</p>
-
-Run ``phpdoc`` from your project directory with guides enabled. A generated guide that contains a
-``.. uml::`` directive will display the note below its diagram.
+To change how an existing component or guide element is rendered, see :ref:`overriding-twig-templates`.

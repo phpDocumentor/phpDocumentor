@@ -16,4 +16,5 @@ several configuration options and -for advanced use- you can even override piece
     changing-the-color
     adding-your-own-navigation
     custom-styling
+    overriding-twig-templates
     extending-a-template
