@@ -17,9 +17,14 @@ use Generator;
 use phpDocumentor\Descriptor\ApiSetDescriptor;
 use phpDocumentor\Descriptor\ClassDescriptor;
 use phpDocumentor\Descriptor\Collection;
+use phpDocumentor\Descriptor\ValueObjects\TemplateType;
 use phpDocumentor\Faker\Faker;
 use phpDocumentor\Reflection\Fqsen;
+use phpDocumentor\Reflection\PseudoTypes\ClassString;
+use phpDocumentor\Reflection\PseudoTypes\EnumString;
 use phpDocumentor\Reflection\PseudoTypes\Generic;
+use phpDocumentor\Reflection\PseudoTypes\InterfaceString;
+use phpDocumentor\Reflection\PseudoTypes\TraitString;
 use phpDocumentor\Reflection\Type;
 use phpDocumentor\Reflection\Types\Array_;
 use phpDocumentor\Reflection\Types\Boolean;
@@ -299,6 +304,94 @@ final class LinkRendererTest extends TestCase
                 ]),
                 LinkRenderer::PRESENTATION_CLASS_SHORT,
                 'callable(string&bool)',
+            ],
+            'template type renders as plain text' => [
+                new TemplateType('T'),
+                LinkRenderer::PRESENTATION_CLASS_SHORT,
+                'T',
+            ],
+            'class-string with template type' => [
+                new ClassString(new TemplateType('T')),
+                LinkRenderer::PRESENTATION_CLASS_SHORT,
+                'class-string&lt;T&gt;',
+            ],
+            'class-string without generic type' => [
+                new ClassString(),
+                LinkRenderer::PRESENTATION_CLASS_SHORT,
+                'class-string',
+            ],
+            'class-string with class link' => [
+                new ClassString(new Object_(new Fqsen('\\My\\Namespace\\Class'))),
+                LinkRenderer::PRESENTATION_CLASS_SHORT,
+                'class-string&lt;<a href="classes/My.Namespace.Class.html">' .
+                '<abbr title="\\My\\Namespace\\Class">Class</abbr></a>&gt;',
+            ],
+            'interface-string with class link' => [
+                new InterfaceString(new Object_(new Fqsen('\\My\\Namespace\\Class'))),
+                LinkRenderer::PRESENTATION_CLASS_SHORT,
+                'interface-string&lt;<a href="classes/My.Namespace.Class.html">' .
+                '<abbr title="\\My\\Namespace\\Class">Class</abbr></a>&gt;',
+            ],
+            'enum-string without generic type' => [
+                new EnumString(),
+                LinkRenderer::PRESENTATION_CLASS_SHORT,
+                'enum-string',
+            ],
+            'enum-string with class link' => [
+                new EnumString(new Object_(new Fqsen('\\My\\Namespace\\Class'))),
+                LinkRenderer::PRESENTATION_CLASS_SHORT,
+                'enum-string&lt;<a href="classes/My.Namespace.Class.html">' .
+                '<abbr title="\\My\\Namespace\\Class">Class</abbr></a>&gt;',
+            ],
+            'trait-string without generic type' => [
+                new TraitString(),
+                LinkRenderer::PRESENTATION_CLASS_SHORT,
+                'trait-string',
+            ],
+            'trait-string with class link' => [
+                new TraitString(new Object_(new Fqsen('\\My\\Namespace\\Class'))),
+                LinkRenderer::PRESENTATION_CLASS_SHORT,
+                'trait-string&lt;<a href="classes/My.Namespace.Class.html">' .
+                '<abbr title="\\My\\Namespace\\Class">Class</abbr></a>&gt;',
+            ],
+            'class-string with union type' => [
+                new ClassString(new Compound([
+                    new Object_(new Fqsen('\\My\\Namespace\\Class')),
+                    new TemplateType('T'),
+                ])),
+                LinkRenderer::PRESENTATION_CLASS_SHORT,
+                'class-string&lt;<a href="classes/My.Namespace.Class.html">' .
+                '<abbr title="\\My\\Namespace\\Class">Class</abbr></a>|T&gt;',
+            ],
+            'class-string with intersection type' => [
+                new ClassString(new Intersection([
+                    new Object_(new Fqsen('\\My\\Namespace\\Class')),
+                    new TemplateType('T'),
+                ])),
+                LinkRenderer::PRESENTATION_CLASS_SHORT,
+                'class-string&lt;<a href="classes/My.Namespace.Class.html">' .
+                '<abbr title="\\My\\Namespace\\Class">Class</abbr></a>&T&gt;',
+            ],
+            'class-string with DNF type' => [
+                new ClassString(new Compound([
+                    new Intersection([
+                        new Object_(new Fqsen('\\My\\Namespace\\Class')),
+                        new TemplateType('T'),
+                    ]),
+                    new TemplateType('U'),
+                ])),
+                LinkRenderer::PRESENTATION_CLASS_SHORT,
+                'class-string&lt;(<a href="classes/My.Namespace.Class.html">' .
+                '<abbr title="\\My\\Namespace\\Class">Class</abbr></a>&T)|U&gt;',
+            ],
+            'standalone intersection type' => [
+                new Intersection([
+                    new Object_(new Fqsen('\\My\\Namespace\\Class')),
+                    new TemplateType('T'),
+                ]),
+                LinkRenderer::PRESENTATION_CLASS_SHORT,
+                '<a href="classes/My.Namespace.Class.html">' .
+                '<abbr title="\\My\\Namespace\\Class">Class</abbr></a>&T',
             ],
         ];
     }
