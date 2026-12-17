@@ -48,3 +48,5 @@ to the documentation.
 The transformation will use the ``twig`` writer to transform the ``custom.html.twig`` file to ``index.html``. The
 ``custom.html.twig`` file should be placed in the ``.phpdoc/template`` directory. Or at the same level as the
 ``template.xml`` file.
+
+To change how an existing component or guide element is rendered, see :ref:`overriding-twig-templates`.
