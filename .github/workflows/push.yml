@@ -380,6 +380,19 @@ jobs:
       - name: Run phpDocumentor on itself
         run: php ./build/phpDocumentor.phar ${{ matrix.command }}
 
+      - name: Generate the class diagram from the PHAR
+        if: matrix.operating-system == 'ubuntu-latest' && matrix.php-versions == '8.3' && matrix.command == 'run'
+        working-directory: tests/data
+        run: |
+          output="$GITHUB_WORKSPACE/build/phar-diagram"
+          jar="$GITHUB_WORKSPACE/build/plantuml.jar"
+          phar="$GITHUB_WORKSPACE/build/phpDocumentor.phar"
+          php -r 'copy("phar://" . $argv[1] . "/vendor/jawira/plantuml/bin/plantuml.jar", $argv[2]) || exit(1);' "$phar" "$jar"
+          PHPDOC_PLANTUML_BIN="java -Djava.awt.headless=true -jar '$jar'" \
+            php "$phar" run --filename=NoMethodDocBlock.php --force --no-progress \
+              --cache-folder="$output/cache" --target="$output/docs" --setting=graphs.enabled=true
+          grep -Fq '>NoMethodDocBlock</text>' "$output/docs/graphs/classes.svg"
+
   e2e-matrix:
     runs-on: ${{ matrix.operating-system }}
     if: github.repository == 'phpDocumentor/phpDocumentor'

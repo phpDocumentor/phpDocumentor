@@ -49,6 +49,35 @@ UML;
         $this->assertSame($expected, $diagram->generateUml([$descriptor]));
     }
 
+    public function testGeneratesDeclarationsInTheGlobalNamespace(): void
+    {
+        $class = self::faker()->classDescriptor(new Fqsen('\MyClass'));
+        $class->setParent(new Fqsen('\RuntimeException'));
+
+        $diagram = new ClassDiagram();
+        $uml = $diagram->generateUml([
+            $class,
+            self::faker()->interfaceDescriptor(new Fqsen('\MyInterface')),
+            self::faker()->enumDescriptor(new Fqsen('\MyEnum')),
+            self::faker()->traitDescriptor(new Fqsen('\MyTrait')),
+        ]);
+
+        $expected = <<<'UML'
+class "RuntimeException" as RuntimeException__class << external >>{
+}
+ class "MyClass" as MyClass__class   extends \\RuntimeException__class  {
+}
+interface "MyInterface" as MyInterface__interface  {
+}
+enum "MyEnum" as MyEnum__enum {
+}
+class "MyTrait"  as MyTrait__trait << (T,#FF7700) Trait >> {
+}
+UML;
+
+        self::assertStringContainsString($expected, $uml);
+    }
+
     public function testGenerateClassWithInterfaces(): void
     {
         $descriptor = self::faker()->classDescriptor(new Fqsen('\phpDocumentor\MyClass'));
