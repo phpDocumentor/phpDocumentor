@@ -77,7 +77,6 @@ UML;
         $output = '';
         $abstract = $class->isAbstract() ? 'abstract ' : '';
         $realClassName = $class->getName();
-        $namespace = addslashes($this->getNamespace($class->getFullyQualifiedStructuralElementName()));
         $className = $class->getName() . '__class ';
 
         $extends = '';
@@ -124,13 +123,10 @@ UML;
             ) . ' : uses' . PHP_EOL;
         }
 
-        $output .= <<<PUML
-namespace $namespace {
-    $abstract class "$realClassName" as $className $extends $implements {
-    }
-}
-
-PUML;
+        $output .= $this->renderDeclaration(
+            $classFqsen,
+            $abstract . ' class "' . $realClassName . '" as ' . $className . ' ' . $extends . ' ' . $implements,
+        );
 
         $this->elements[$reference] = new Element($output, true);
     }
@@ -162,18 +158,11 @@ PUML;
             $extends = ' extends ' . implode(',', $parents);
         }
 
-        $namespace = addslashes($this->getNamespace($fqsen));
         $className = $descriptor->getName();
         $alias = $className . '__interface';
         $reference = $fqsen . '__interface';
 
-        $output = <<<PUML
-namespace $namespace {
-    interface "$className" as $alias $extends {
-    }
-}
-
-PUML;
+        $output = $this->renderDeclaration($fqsen, 'interface "' . $className . '" as ' . $alias . ' ' . $extends);
 
         $this->elements[$reference] = new Element($output, true);
     }
@@ -204,6 +193,26 @@ PUML;
         array_pop($parts);
 
         return trim(implode('\\', $parts), '\\');
+    }
+
+    private function renderDeclaration(Fqsen $fqsen, string $declaration): string
+    {
+        $namespace = addslashes($this->getNamespace($fqsen));
+        if ($namespace === '') {
+            return <<<PUML
+$declaration {
+}
+
+PUML;
+        }
+
+        return <<<PUML
+namespace $namespace {
+    $declaration {
+    }
+}
+
+PUML;
     }
 
     /** @param ElementInterface[] $descriptors */
@@ -261,18 +270,11 @@ PUML,
     private function enumDescriptor(EnumInterface $descriptor): void
     {
         $fqsen = $descriptor->getFullyQualifiedStructuralElementName();
-        $namespace = addslashes($this->getNamespace($fqsen));
         $className = $descriptor->getName();
         $alias = $className . '__enum';
         $reference = $fqsen . '__enum';
 
-        $output = <<<PUML
-namespace $namespace {
-    enum "$className" as $alias {
-    }
-}
-
-PUML;
+        $output = $this->renderDeclaration($fqsen, 'enum "' . $className . '" as ' . $alias);
 
         $this->elements[$reference] = new Element($output, true);
     }
@@ -280,18 +282,14 @@ PUML;
     private function traitDescriptor(TraitInterface $trait): void
     {
         $fqsen = $trait->getFullyQualifiedStructuralElementName();
-        $namespace = addslashes($this->getNamespace($fqsen));
         $className = $trait->getName();
         $alias = $className . '__trait';
         $reference = $fqsen . '__trait';
 
-        $output = <<<PUML
-namespace $namespace {
-    class "$className"  as $alias << (T,#FF7700) Trait >> {
-    }
-}
-
-PUML;
+        $output = $this->renderDeclaration(
+            $fqsen,
+            'class "' . $className . '"  as ' . $alias . ' << (T,#FF7700) Trait >>',
+        );
 
         $this->elements[$reference] = new Element($output, true);
     }
