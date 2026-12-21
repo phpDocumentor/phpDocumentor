@@ -21,6 +21,7 @@ use Symfony\Component\Process\Exception\RuntimeException;
 use Symfony\Component\Process\Process;
 
 use function array_merge;
+use function dirname;
 use function file_get_contents;
 use function file_put_contents;
 use function str_starts_with;
@@ -49,7 +50,8 @@ $diagram
 @enduml
 PUML;
 
-        if (Phar::running(false) && str_starts_with($this->plantUmlBinaryPath, 'phar://')) {
+        $pharPath = Phar::running(false);
+        if ($pharPath !== '' && str_starts_with($this->plantUmlBinaryPath, 'phar://')) {
             $this->logger->warning(<<<'MSG'
 You are running phpDocumentor as phar. PlantUML needs to be installed separately.
 https://docs.phpdoc.org/guide/guides/generate-diagrams.html
@@ -63,7 +65,7 @@ MSG,);
         try {
             $process = Process::fromShellCommandline(
                 $this->plantUmlBinaryPath . ' -Playout=smetana  -tsvg ' . $pumlFileLocation,
-                __DIR__,
+                $pharPath !== '' ? dirname($pharPath) : __DIR__,
                 null,
                 null,
                 600.0,
