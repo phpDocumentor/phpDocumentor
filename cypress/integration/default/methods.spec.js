@@ -275,6 +275,26 @@ describe('Showing methods for a class', function() {
                 .contains('.phpdocumentor-description', 'The specific pizza to place an order for.');
         })
 
+        it('Will preserve a fully qualified type for a pizza description', function () {
+            getElementWithName('method', 'describePizza()')
+                .find('.phpdocumentor-argument-list__heading')
+                .next('.phpdocumentor-argument-list')
+                .within(function () {
+                    cy.contains('.phpdocumentor-argument-list__entry', '$description')
+                        .as('descriptionEntry');
+
+                    cy.get('@descriptionEntry')
+                        .find('.phpdocumentor-argument-list__argument__name')
+                        .should('contain.text', '$description');
+
+                    cy.get('@descriptionEntry')
+                        .find('.phpdocumentor-argument-list__argument__type')
+                        .should('contain.text', 'string|Stringable')
+                        .find('abbr')
+                        .should('have.attr', 'title', '\\Stringable');
+                });
+        })
+
         it('Will show default parameter value null without link', function () {
             getElementWithName('method', 'setBestPizzaEver()')
                 .find('.phpdocumentor-argument-list__heading')
