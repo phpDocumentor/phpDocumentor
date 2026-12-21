@@ -41,6 +41,7 @@ use phpDocumentor\Descriptor\Builder\Reflector\Tags\PropertyAssembler as Propert
 use phpDocumentor\Descriptor\Builder\Reflector\Tags\ReturnAssembler;
 use phpDocumentor\Descriptor\Builder\Reflector\Tags\SeeAssembler;
 use phpDocumentor\Descriptor\Builder\Reflector\Tags\SinceAssembler;
+use phpDocumentor\Descriptor\Builder\Reflector\Tags\TemplateAssembler;
 use phpDocumentor\Descriptor\Builder\Reflector\Tags\ThrowsAssembler;
 use phpDocumentor\Descriptor\Builder\Reflector\Tags\UsesAssembler;
 use phpDocumentor\Descriptor\Builder\Reflector\Tags\VarAssembler;
@@ -58,6 +59,7 @@ use phpDocumentor\Reflection\DocBlock\Tags\Param;
 use phpDocumentor\Reflection\DocBlock\Tags\Return_;
 use phpDocumentor\Reflection\DocBlock\Tags\See;
 use phpDocumentor\Reflection\DocBlock\Tags\Since;
+use phpDocumentor\Reflection\DocBlock\Tags\Template;
 use phpDocumentor\Reflection\DocBlock\Tags\Throws;
 use phpDocumentor\Reflection\DocBlock\Tags\Uses;
 use phpDocumentor\Reflection\DocBlock\Tags\Var_;
@@ -201,6 +203,7 @@ class AssemblerFactory
         $factory->register(Matcher::forType(Var_::class), new VarAssembler());
         $factory->register(Matcher::forType(Param::class), new ParamAssembler());
         $factory->register(Matcher::forType(Throws::class), new ThrowsAssembler());
+        $factory->register(Matcher::forType(Template::class), new TemplateAssembler());
         $factory->register(Matcher::forType(Return_::class), new ReturnAssembler());
         $factory->register(Matcher::forType(Uses::class), new UsesAssembler());
         $factory->register(Matcher::forType(See::class), new SeeAssembler());
