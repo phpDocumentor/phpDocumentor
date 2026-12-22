@@ -21,6 +21,8 @@ use phpDocumentor\Descriptor\MethodDescriptor;
 use phpDocumentor\Descriptor\Tag\TemplateDescriptor;
 use phpDocumentor\Descriptor\ValueObjects\TemplateType;
 use phpDocumentor\Faker\Faker;
+use phpDocumentor\Presentation\Type\DefaultTypePresentationService;
+use phpDocumentor\Presentation\Type\Provider\ResolverTypeProvider;
 use phpDocumentor\Reflection\DocBlock\Description;
 use phpDocumentor\Reflection\Fqsen;
 use phpDocumentor\Reflection\Types\Intersection;
@@ -78,6 +80,11 @@ final class TagsTemplateTest extends TestCase
             $linkRenderer,
             $relativePathToRootConverter,
             new PathBuilder($router->reveal(), $relativePathToRootConverter),
+            null,
+            new DefaultTypePresentationService(
+                new ResolverTypeProvider($apiSet),
+                $linkRenderer,
+            ),
         );
 
         $templatesDir = dirname(__DIR__, 6) . '/data/templates/default';
@@ -117,7 +124,7 @@ final class TagsTemplateTest extends TestCase
         self::assertStringContainsString('Instance type', $html);
         self::assertStringContainsString(
             '<span class="phpdocumentor-tag-link">U of ' .
-            '<a href="classes/App-Foo.html"><abbr title="\App\Foo">Foo</abbr></a>&' .
+            '<a href="classes/App-Foo.html"><abbr title="\App\Foo">Foo</abbr></a>&amp;' .
             '<a href="classes/App-Bar.html"><abbr title="\App\Bar">Bar</abbr></a></span>',
             $html,
         );

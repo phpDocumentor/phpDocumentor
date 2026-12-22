@@ -30,10 +30,8 @@ use phpDocumentor\Transformer\Router\Router;
 use phpDocumentor\Transformer\Writer\Twig\LinkRenderer\AbstractListAdapter;
 use phpDocumentor\Transformer\Writer\Twig\LinkRenderer\ArrayOfTypeAdapter;
 use phpDocumentor\Transformer\Writer\Twig\LinkRenderer\CallableAdapter;
-use phpDocumentor\Transformer\Writer\Twig\LinkRenderer\ClassStringAdapter;
 use phpDocumentor\Transformer\Writer\Twig\LinkRenderer\GenericAdapter;
 use phpDocumentor\Transformer\Writer\Twig\LinkRenderer\HtmlFormatter;
-use phpDocumentor\Transformer\Writer\Twig\LinkRenderer\IntersectionAdapter;
 use phpDocumentor\Transformer\Writer\Twig\LinkRenderer\IterableAdapter;
 use phpDocumentor\Transformer\Writer\Twig\LinkRenderer\LinkAdapter;
 use phpDocumentor\Transformer\Writer\Twig\LinkRenderer\NullableAdapter;
@@ -200,11 +198,9 @@ class LinkRenderer implements LinkRendererInterface, TypeRenderer
             new ArrayOfTypeAdapter(),
             new NullableAdapter($this),
             new AbstractListAdapter($this),
-            new IntersectionAdapter($this),
             new IterableAdapter($this),
             new CallableAdapter($this),
             new GenericAdapter($this),
-            new ClassStringAdapter($this),
             new LinkAdapter(
                 $this,
                 new UrlGenerator($this, $this->router),
