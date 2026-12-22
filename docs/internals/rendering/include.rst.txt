@@ -1,0 +1,5 @@
+.. warning::
+
+   The presentation layer is work in progress. The concepts and interfaces
+   described here define the intended rendering boundary, but implementation
+   details and migration APIs may still evolve.

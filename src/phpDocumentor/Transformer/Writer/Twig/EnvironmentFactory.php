@@ -14,9 +14,12 @@ declare(strict_types=1);
 namespace phpDocumentor\Transformer\Writer\Twig;
 
 use League\CommonMark\ConverterInterface;
+use phpDocumentor\Descriptor\Interfaces\ApiDocumentationSet;
 use phpDocumentor\Descriptor\Interfaces\DocumentationSetInterface;
 use phpDocumentor\Descriptor\Interfaces\ProjectInterface;
 use phpDocumentor\FileSystem\Path;
+use phpDocumentor\Presentation\Type\DefaultTypePresentationService;
+use phpDocumentor\Presentation\Type\Provider\ResolverTypeProvider;
 use phpDocumentor\Transformer\Template;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -104,6 +107,12 @@ class EnvironmentFactory
             $this->relativePathToRootConverter,
             $this->pathBuilder,
             new MetadataTemplateResolver($this->extensionTemplates, $this->logger),
+            $documentationSet instanceof ApiDocumentationSet
+                ? new DefaultTypePresentationService(
+                    new ResolverTypeProvider($documentationSet),
+                    $this->renderer,
+                )
+                : null,
         );
         $twigEnvironment->addExtension($extension);
     }

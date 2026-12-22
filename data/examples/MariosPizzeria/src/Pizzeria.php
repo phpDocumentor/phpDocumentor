@@ -76,6 +76,15 @@ final class Pizzeria implements \JsonSerializable
     }
 
     /**
+     * Creates a human-readable description for a pizza.
+     *
+     * @param string|\Stringable $description The pizza description.
+     */
+    public function describePizza($description): void
+    {
+    }
+
+    /**
      * Create an instance of a class.
      *
      * @template T of object

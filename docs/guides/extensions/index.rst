@@ -24,7 +24,7 @@ First you need to create a manifest file called ``manifest.xml``. This file cont
 
     <?xml version="1.0" encoding="utf-8" ?>
     <phar xmlns="https://phar.io/xml/manifest/1.0">
-        <contains name="phpDocumentor\Example" version="1.0" type="extension">
+        <contains name="phpdocumentor/example" version="1.0" type="extension">
             <extension for="phpdocumentor/phpdocumentor" compatible="^3.5"/>
         </contains>
 
@@ -42,6 +42,7 @@ First you need to create a manifest file called ``manifest.xml``. This file cont
         </bundles>
     </phar>
 
+Use a package name in the form ``vendor/package`` for the ``name`` attribute of ``contains``.
 The ``bundles`` section contains the class that should be loaded when the extension is loaded. This class must extend
 :php:class:`phpDocumentor\Extension\Extension`. And should not contain any other logic rather than registering services.
 

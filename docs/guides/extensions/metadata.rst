@@ -60,15 +60,22 @@ is a reflection *strategy*. It receives the parsed PHP nodes, and decides with `
 .. include:: ./examples/Hooks/ActionFactory.php
     :code: php
 
-- ``matches()`` accepts a function call to ``do_action()`` (or a variant) while the element being reflected, on top
-  of the context stack, can hold metadata.
+- ``matches()`` receives statements from the method body. In the example, the statement is an ``Expression``
+  whose ``expr`` is a ``FuncCall`` to ``do_action()``. When ``do_action()`` is an argument to another call,
+  this strategy sees the outer call and does not match the inner one.
 - ``doCreate()`` adds a ``Hooks`` object to that element, if it does not have one yet, and records the action in it.
-  The docblock above the call becomes the description of the action.
+  Read the first argument from the call and the docblock from the enclosing statement.
 
 Register the strategy in the container with the ``phpdoc.reflection.strategy`` tag:
 
 .. include:: ./examples/Hooks/services.php
     :code: php
+
+To inspect the entire method body, including nested expressions, implement
+``phpDocumentor\Reflection\Php\Factory\Reducer\Reducer`` and register it with the ``phpdoc.reflection.reducer`` tag.
+In ``reduce()``, check that ``$object`` is a ``PhpParser\Node\Stmt\ClassMethod`` and ``$carry`` is a
+``phpDocumentor\Reflection\Php\Method``. Use ``PhpParser\NodeFinder`` on ``$object->stmts ?? []`` to find the nodes
+you need. Add the metadata to ``$carry`` and return it.
 
 Step 2: Render the metadata
 ---------------------------

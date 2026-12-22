@@ -12,7 +12,10 @@ use phpDocumentor\Reflection\Php\Factory\ContextStack;
 use phpDocumentor\Reflection\Php\StrategyContainer;
 use phpDocumentor\WordpressHooks\Reflection\Php\Action;
 use phpDocumentor\WordpressHooks\Reflection\Php\Hooks;
+use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Name;
+use PhpParser\Node\Stmt\Expression;
 use PhpParser\PrettyPrinter\Standard as PrettyPrinter;
 
 use function in_array;
@@ -28,9 +31,12 @@ final class ActionFactory extends AbstractFactory
 
     public function matches(ContextStack $context, object $object): bool
     {
-        return $object instanceof FuncCall
+        return $object instanceof Expression
+            && $object->expr instanceof FuncCall
+            && $object->expr->name instanceof Name
+            && ($object->expr->args[0] ?? null) instanceof Arg
             && $context->peek() instanceof MetaDataContainer
-            && in_array($object->name->toString(), self::ACTION_NAMES, true);
+            && in_array($object->expr->name->toString(), self::ACTION_NAMES, true);
     }
 
     protected function doCreate(ContextStack $context, object $object, StrategyContainer $strategies): object|null
@@ -44,7 +50,7 @@ final class ActionFactory extends AbstractFactory
         }
 
         $action = new Action(
-            $this->printer->prettyPrintExpr($object->args[0]->value),
+            $this->printer->prettyPrintExpr($object->expr->args[0]->value),
             $this->createDocBlock($object->getDocComment(), $context->getTypeContext()) ?? new DocBlock(),
         );
         $hooks->addAction($action);

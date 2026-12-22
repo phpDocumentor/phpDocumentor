@@ -9,4 +9,8 @@ but care should be taken not to consider everything applicable to other template
 .. toctree::
    :maxdepth: 2
 
-   links
+    presentation
+    architecture
+    template-migration
+    type-presentation
+    links

@@ -51,6 +51,7 @@ use phpDocumentor\Descriptor\Tag\LinkDescriptor;
 use phpDocumentor\Descriptor\Tag\SeeDescriptor;
 use phpDocumentor\Descriptor\ValueObjects\CallArgument;
 use phpDocumentor\FileSystem\Path;
+use phpDocumentor\Presentation\Type\TypePresentationService;
 use phpDocumentor\Reflection\DocBlock\Tags\Reference;
 use phpDocumentor\Reflection\Fqsen;
 use phpDocumentor\Reflection\Metadata\Metadata;
@@ -64,9 +65,12 @@ use Twig\TwigFunction;
 use Twig\TwigTest;
 use Webmozart\Assert\Assert;
 
+use function array_filter;
 use function array_map;
 use function array_unshift;
+use function count;
 use function in_array;
+use function is_array;
 use function ltrim;
 use function method_exists;
 use function sprintf;
@@ -112,6 +116,7 @@ final class Extension extends AbstractExtension implements ExtensionInterface, G
         private readonly RelativePathToRootConverter $relativePathToRootConverter,
         private readonly PathBuilder $pathBuilder,
         private readonly MetadataTemplateResolver|null $metadataTemplateResolver = null,
+        private readonly TypePresentationService|null $typePresentationService = null,
     ) {
         $this->routeRenderer = $this->routeRenderer->withProject($project)->forDocumentationSet($documentationSet);
     }
@@ -405,11 +410,14 @@ final class Extension extends AbstractExtension implements ExtensionInterface, G
             ),
             'route' => new TwigFilter(
                 'route',
-                fn (
+                function (
+                    array $context,
                     $value,
                     string $presentation = LinkRenderer::PRESENTATION_NORMAL,
-                ) => $this->routeRenderer->render($value, $presentation),
-                ['is_safe' => ['all']],
+                ): string|array {
+                    return $this->renderRoute($context, $value, $presentation);
+                },
+                ['is_safe' => ['all'], 'needs_context' => true],
             ),
             'sort' => new TwigFilter('sort_*', $this->sort(...)),
             'sortByVisibility' => new TwigFilter('sortByVisibility', $this->sortByVisibility(...)),
@@ -517,6 +525,33 @@ final class Extension extends AbstractExtension implements ExtensionInterface, G
     {
         $routeRenderer = $this->contextRouteRenderer($context);
 
+        if ($value instanceof Type && $this->typePresentationService !== null) {
+            $service = $this->typePresentationService->withRenderer($routeRenderer);
+            $type = $service->provide($value);
+            if ($type !== null) {
+                return $service->render($type, $presentation);
+            }
+        }
+
+        if (is_array($value) && $value !== [] && $this->typePresentationService !== null) {
+            $types = array_filter($value, static fn ($item): bool => $item instanceof Type);
+            if (count($types) === count($value)) {
+                $service = $this->typePresentationService->withRenderer($routeRenderer);
+
+                return array_map(
+                    static function (Type $type) use ($routeRenderer, $service, $presentation): string|array {
+                        $typePresentation = $service->provide($type);
+                        if ($typePresentation === null) {
+                            return $routeRenderer->render($type, $presentation);
+                        }
+
+                        return $service->render($typePresentation, $presentation);
+                    },
+                    $value,
+                );
+            }
+        }
+
         return $routeRenderer->render($value, $presentation);
     }
 
@@ -524,7 +559,7 @@ final class Extension extends AbstractExtension implements ExtensionInterface, G
     private function contextRouteRenderer(array $context): LinkRenderer
     {
         return $this->routeRenderer
-            ->withDestination(ltrim($context['destinationPath'], '/\\'))
+            ->withDestination(ltrim((string) ($context['destinationPath'] ?? ''), '/\\'))
             ->withProject($context['project'])
             ->forDocumentationSet($context['documentationSet']);
     }
