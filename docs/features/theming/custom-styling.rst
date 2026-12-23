@@ -81,6 +81,8 @@ template file with another by using the exact same file path in your ``.phpdoc/t
 As an example: if you look at our `own template overrides`_, you will find that we override the
 ``components/header-title.html.twig`` file to render our logo in the top left corner of this very documentation page.
 
+For the steps and an example for guides, see :ref:`overriding-twig-templates`.
+
 .. _`default template`: https://github.com/phpDocumentor/phpDocumentor/tree/master/data/templates/default
 .. _BEM: https://getbem.com/
 .. `own template overrides`: https://github.com/phpDocumentor/phpDocumentor/blob/master/.phpdoc/template/
