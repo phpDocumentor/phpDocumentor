@@ -94,6 +94,12 @@ class DsnTest extends TestCase
                 'file',
                 'c:/phpdocumentor/tests/unit/phpDocumentor/Parser',
             ],
+            'Local path with spaces and a plus sign' => [
+                'C:/my project/a+b',
+                'file:///C:/my%20project/a%2Bb',
+                'file',
+                'C:/my project/a+b',
+            ],
             'test relative local file on unix without scheme' => [
                 'project/src',
                 'project/src',
@@ -207,6 +213,12 @@ class DsnTest extends TestCase
                 'c:/project/config',
                 './src',
                 'file:///c:/project/config/src',
+                'file',
+            ],
+            'Relative windows uri in a directory with spaces' => [
+                'C:/my project',
+                './src',
+                'file:///C:/my%20project/src',
                 'file',
             ],
 //                'Relative path in git dsn with parameters' => [

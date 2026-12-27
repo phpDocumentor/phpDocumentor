@@ -19,6 +19,7 @@ use League\Uri\Uri as LeagueUri;
 use Throwable;
 
 use function preg_match;
+use function rawurldecode;
 use function sprintf;
 use function str_replace;
 use function str_starts_with;
@@ -41,7 +42,7 @@ final class UriFactory
 
             if (preg_match(self::WINDOWS_URI_FORMAT, $uriString)) {
                 if (str_starts_with($uriString, 'file:///')) {
-                    $uriString = substr($uriString, strlen('file:///'));
+                    $uriString = rawurldecode(substr($uriString, strlen('file:///')));
                 }
 
                 return LeagueUri::fromWindowsPath($uriString);

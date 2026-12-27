@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace phpDocumentor\Configuration;
 
+use League\Uri\BaseUri;
 use League\Uri\Contracts\UriInterface;
 use phpDocumentor\Configuration\Definition\Version3;
 use phpDocumentor\Configuration\Exception\InvalidConfigPathException;
@@ -22,6 +23,8 @@ use function array_map;
 use function file_exists;
 use function ltrim;
 use function sprintf;
+
+use const PHP_OS_FAMILY;
 
 /**
  * The ConfigurationFactory converts the configuration xml from a Uri into an array.
@@ -90,7 +93,8 @@ use function sprintf;
      */
     public function fromUri(UriInterface $uri): Configuration
     {
-        $filename = (string) $uri;
+        $location = BaseUri::from($uri);
+        $filename = (PHP_OS_FAMILY === 'Windows' ? $location->windowsPath() : $location->unixPath()) ?? (string) $uri;
 
         if (! file_exists($filename)) {
             throw new InvalidConfigPathException(sprintf('File %s could not be found', $filename));
