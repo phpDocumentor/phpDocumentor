@@ -16,6 +16,7 @@ namespace phpDocumentor\Compiler\ApiDocumentation\Linker;
 use phpDocumentor\Descriptor\ApiSetDescriptor;
 use phpDocumentor\Descriptor\ClassDescriptor;
 use phpDocumentor\Descriptor\FileDescriptor;
+use phpDocumentor\Descriptor\InterfaceDescriptor;
 use phpDocumentor\Faker\Faker;
 use phpDocumentor\Reflection\Fqsen;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -232,6 +233,62 @@ final class LinkerTest extends TestCase
         $this->linker->substitute([$class->reveal(), $class->reveal()]);
     }
 
+    public function testClassesThatExtendEachOtherAreNotLinkedInACycle(): void
+    {
+        $class1 = $this->givenAnExampleClassDescriptor('\My\Class1');
+        $class2 = $this->givenAnExampleClassDescriptor('\My\Class2');
+        $class3 = $this->givenAnExampleClassDescriptor('\My\Class3');
+        $class1->setParent(new Fqsen('\My\Class2'));
+        $class2->setParent(new Fqsen('\My\Class3'));
+        $class3->setParent(new Fqsen('\My\Class1'));
+
+        $this->givenALinkerForParentsOf($class1, $class2, $class3)->substitute([$class1, $class2, $class3]);
+
+        $this->assertSame($class2, $class1->getParent());
+        $this->assertSame($class3, $class2->getParent());
+        $this->assertEquals(new Fqsen('\My\Class1'), $class3->getParent());
+    }
+
+    public function testInterfacesThatExtendEachOtherAreNotLinkedInACycle(): void
+    {
+        $interface1 = $this->givenAnExampleInterfaceDescriptor('\My\Interface1', ['\My\Interface2']);
+        $interface2 = $this->givenAnExampleInterfaceDescriptor(
+            '\My\Interface2',
+            ['\My\Interface1', '\My\Interface3'],
+        );
+        $interface3 = $this->givenAnExampleInterfaceDescriptor('\My\Interface3', ['\My\Interface3']);
+
+        $this->givenALinkerForParentsOf($interface1, $interface2, $interface3)
+            ->substitute([$interface1, $interface2, $interface3]);
+
+        $this->assertSame(['\My\Interface2' => $interface2], $interface1->getParent()->getAll());
+        $this->assertEquals(
+            ['\My\Interface1' => new Fqsen('\My\Interface1'), '\My\Interface3' => $interface3],
+            $interface2->getParent()->getAll(),
+        );
+        $this->assertEquals(
+            ['\My\Interface3' => new Fqsen('\My\Interface3')],
+            $interface3->getParent()->getAll(),
+        );
+    }
+
+    public function testInterfacesThatShareAnAncestorAreAllLinked(): void
+    {
+        $base = $this->givenAnExampleInterfaceDescriptor('\My\Base', []);
+        $left = $this->givenAnExampleInterfaceDescriptor('\My\Left', ['\My\Base']);
+        $right = $this->givenAnExampleInterfaceDescriptor('\My\Right', ['\My\Base']);
+        $child = $this->givenAnExampleInterfaceDescriptor('\My\Child', ['\My\Left', '\My\Right', '\My\Base']);
+
+        $this->givenALinkerForParentsOf($base, $left, $right, $child)->substitute([$child, $left, $right, $base]);
+
+        $this->assertSame(['\My\Base' => $base], $left->getParent()->getAll());
+        $this->assertSame(['\My\Base' => $base], $right->getParent()->getAll());
+        $this->assertSame(
+            ['\My\Left' => $left, '\My\Right' => $right, '\My\Base' => $base],
+            $child->getParent()->getAll(),
+        );
+    }
+
     public function testGetDescription(): void
     {
         $linker = new Linker([], new DescriptorRepository());
@@ -263,5 +320,33 @@ final class LinkerTest extends TestCase
         $exampleDescriptor->setFullyQualifiedStructuralElementName(new Fqsen($fqsenString));
 
         return $exampleDescriptor;
+    }
+
+    /** @param string[] $parents */
+    private function givenAnExampleInterfaceDescriptor(string $fqsenString, array $parents): InterfaceDescriptor
+    {
+        $exampleDescriptor = new InterfaceDescriptor();
+        $exampleDescriptor->setFullyQualifiedStructuralElementName(new Fqsen($fqsenString));
+        foreach ($parents as $parent) {
+            $exampleDescriptor->getParent()->set($parent, new Fqsen($parent));
+        }
+
+        return $exampleDescriptor;
+    }
+
+    private function givenALinkerForParentsOf(ClassDescriptor|InterfaceDescriptor ...$descriptors): Linker
+    {
+        $elements = [];
+        foreach ($descriptors as $descriptor) {
+            $elements[(string) $descriptor->getFullyQualifiedStructuralElementName()] = $descriptor;
+        }
+
+        $descriptorRepository = new DescriptorRepository();
+        $descriptorRepository->setObjectAliasesList($elements);
+
+        return new Linker(
+            [ClassDescriptor::class => ['parent'], InterfaceDescriptor::class => ['parent']],
+            $descriptorRepository,
+        );
     }
 }

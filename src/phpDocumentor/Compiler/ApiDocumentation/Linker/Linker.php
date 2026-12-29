@@ -20,9 +20,11 @@ use phpDocumentor\Descriptor\Descriptor;
 use phpDocumentor\Descriptor\FileDescriptor;
 use phpDocumentor\Descriptor\InterfaceDescriptor;
 use phpDocumentor\Descriptor\Interfaces\ApiDocumentationSet;
+use phpDocumentor\Descriptor\Interfaces\ClassInterface;
 use phpDocumentor\Descriptor\Interfaces\DocumentationSetInterface;
 use phpDocumentor\Descriptor\Interfaces\ElementInterface;
 use phpDocumentor\Descriptor\Interfaces\EnumInterface;
+use phpDocumentor\Descriptor\Interfaces\InterfaceInterface;
 use phpDocumentor\Descriptor\NamespaceDescriptor;
 use phpDocumentor\Descriptor\TraitDescriptor;
 use phpDocumentor\Pipeline\Attribute\Stage;
@@ -30,6 +32,7 @@ use phpDocumentor\Reflection\Fqsen;
 use phpDocumentor\Reflection\Type;
 use Webmozart\Assert\Assert;
 
+use function array_pop;
 use function is_array;
 use function is_iterable;
 use function is_object;
@@ -221,6 +224,10 @@ final class Linker extends ApiDocumentationPass
             $fieldValue = $this->findFieldValue($object, $fieldName);
             $response = $this->substitute($fieldValue, $newContainer);
 
+            if ($fieldName === 'parent') {
+                $response = $this->unlinkCyclicParents($response, $object);
+            }
+
             if ($response === null) {
                 continue;
             }
@@ -229,5 +236,68 @@ final class Linker extends ApiDocumentationPass
             $setter = 'set' . ucfirst($fieldName);
             $object->{$setter}($response);
         }
+    }
+
+    /**
+     * Restores the FQSEN of every parent that, directly or indirectly, extends the given object itself.
+     *
+     * The code that is being documented can contain classes or interfaces that extend each other. If all of these are
+     * linked then anything that walks up the inheritance chain will never reach the end of it. By not linking the
+     * parent that closes the cycle, it is treated the same as a parent that is not part of the project.
+     *
+     * @param T $parents
+     *
+     * @return T|null
+     *
+     * @template T
+     */
+    private function unlinkCyclicParents(mixed $parents, object $object): mixed
+    {
+        if (! $parents instanceof Collection) {
+            return $this->isOrExtends($parents, $object) ? null : $parents;
+        }
+
+        foreach ($parents as $key => $parent) {
+            if (! $parent instanceof ElementInterface || ! $this->isOrExtends($parent, $object)) {
+                continue;
+            }
+
+            $parents[$key] = $parent->getFullyQualifiedStructuralElementName();
+        }
+
+        return $parents;
+    }
+
+    /**
+     * Returns true if the given element is the given object, or has it as one of its (already linked) ancestors.
+     */
+    private function isOrExtends(mixed $element, object $object): bool
+    {
+        $visited = [];
+        $elements = [$element];
+        while ($elements !== []) {
+            $current = array_pop($elements);
+            if ($current === $object) {
+                return true;
+            }
+
+            if (! $current instanceof ClassInterface && ! $current instanceof InterfaceInterface) {
+                continue;
+            }
+
+            $hash = spl_object_hash($current);
+            if (isset($visited[$hash])) {
+                continue;
+            }
+
+            $visited[$hash] = true;
+
+            $parents = $current->getParent();
+            foreach (is_iterable($parents) ? $parents : [$parents] as $parent) {
+                $elements[] = $parent;
+            }
+        }
+
+        return false;
     }
 }
