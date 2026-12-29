@@ -148,11 +148,20 @@ final class CommandlineOptionsMiddleware implements MiddlewareInterface
             $version->addApi($this->createDefaultApiSettings());
         }
 
+        $source = $version->api[0]->source();
+
+        // Paths from the configuration are replaced by the given files, but when directories were passed as well then
+        // the source only contains those directories and the files are an addition to them.
+        $directories = ! empty($this->options['directory']) ? $source->paths() : [];
+
         $version->api[0] = $version->api[0]->withSource(
-            $version->api[0]->source()->withPaths(
-                array_map(
-                    static fn ($path): Path => new Path($path),
-                    $filename,
+            $source->withPaths(
+                array_merge(
+                    $directories,
+                    array_map(
+                        static fn ($path): Path => new Path($path),
+                        $filename,
+                    ),
                 ),
             ),
         );

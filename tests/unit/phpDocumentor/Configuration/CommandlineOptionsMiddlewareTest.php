@@ -147,6 +147,24 @@ final class CommandlineOptionsMiddlewareTest extends TestCase
         );
     }
 
+    public function testItShouldAddSourceFilesToTheSourceDirectories(): void
+    {
+        $configuration = $this->givenAConfiguration();
+        $middleware = $this->createCommandlineOptionsMiddleware(
+            ['directory' => ['./src'], 'filename' => ['./extra/Helper.php']],
+        );
+
+        $newConfiguration = $middleware($configuration);
+
+        self::assertEquals(
+            new Source(
+                Dsn::createFromString('.'),
+                [new Path('./src'), new Path('./extra/Helper.php')],
+            ),
+            current($newConfiguration['phpdocumentor']['versions'])->getApi()[0]->source(),
+        );
+    }
+
     public function testItShouldKeepSourceDirectoriesWhenNoneWereProvideOnCommandLine(): void
     {
         $configuration = $this->givenAConfiguration();
