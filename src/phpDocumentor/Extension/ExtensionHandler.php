@@ -17,10 +17,12 @@ use DirectoryIterator;
 use Generator;
 use Jean85\PrettyVersions;
 use PharIo\Manifest\ApplicationName;
+use PharIo\Manifest\ManifestLoaderException;
 use phpDocumentor\AutoloaderLocator;
 use phpDocumentor\Version;
 use SplFileInfo;
 use Symfony\Component\Console\Event\ConsoleCommandEvent;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 use function array_filter;
@@ -40,6 +42,9 @@ final class ExtensionHandler
 
     /** @var ExtensionInfo[] */
     private array $invalidExtensions =  [];
+
+    /** @var list<string> */
+    private array $invalidManifestPaths = [];
 
     /** @var Validator */
     private $validator;
@@ -111,13 +116,17 @@ final class ExtensionHandler
             }
         }
 
-        if (count($this->invalidExtensions) <= 0) {
+        if ($this->invalidExtensions === [] && $this->invalidManifestPaths === []) {
             return;
         }
 
         $io->writeln('Failed to load extensions:');
         foreach ($this->invalidExtensions as $extension) {
             $io->warning($extension->getName() . ':' . $extension->getVersion());
+        }
+
+        foreach ($this->invalidManifestPaths as $path) {
+            $io->warning('Cannot read extension manifest for ' . OutputFormatter::escape($path));
         }
     }
 
@@ -147,11 +156,17 @@ final class ExtensionHandler
         $extensions = [];
 
         foreach ($this->loaders as $loader) {
-            if (! $loader->supports($dir)) {
-                continue;
-            }
+            try {
+                if (! $loader->supports($dir)) {
+                    continue;
+                }
 
-            $extensions[$dir->getPathName()] = $loader->load($dir);
+                $extensions[$dir->getPathName()] = $loader->load($dir);
+            } catch (ManifestLoaderException) {
+                $this->invalidManifestPaths[] = $dir->getPathname();
+
+                return [];
+            }
         }
 
         return array_filter($extensions);
