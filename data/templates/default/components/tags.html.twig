@@ -18,6 +18,9 @@
                     {% if tag.version %}
                         <span class="phpdocumentor-tag-link">{{ tag.version }}</span>
                     {% endif %}
+                    {% if tag.templateName %}
+                        <span class="phpdocumentor-tag-link">{{ tag.templateName }}{% if tag.bound %} of {{ tag.bound|route('class:short')|join('|')|raw }}{% endif %}{% if tag.default %} = {{ tag.default|route('class:short')|join('|')|raw }}{% endif %}</span>
+                    {% endif %}
                     {% if tag.type %}
                         <span class="phpdocumentor-tag-link">{{ tag.type|route('class:short')|join('|')|raw }}</span>
                     {% endif %}
