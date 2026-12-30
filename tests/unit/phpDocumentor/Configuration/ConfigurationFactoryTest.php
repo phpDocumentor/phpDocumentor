@@ -21,6 +21,12 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Prophecy\PhpUnit\ProphecyTrait;
 
+use function sys_get_temp_dir;
+use function tempnam;
+use function unlink;
+
+use const PHP_OS_FAMILY;
+
 #[CoversClass(ConfigurationFactory::class)]
 final class ConfigurationFactoryTest extends TestCase
 {
@@ -123,21 +129,21 @@ final class ConfigurationFactoryTest extends TestCase
 
     public function testCreatingAConfigurationUsingTheGivenUri(): void
     {
-        $this->markTestSkipped('Windows builds fail on this test, but we need to the build to be green now');
+        $filename = tempnam(sys_get_temp_dir(), 'a +');
+        self::assertIsString($filename);
 
-        // using __FILE__ so that it passes the file does not exist scenario
-        $uri = Uri::createFromString(__FILE__);
+        try {
+            $uri = PHP_OS_FAMILY === 'Windows' ? Uri::fromWindowsPath($filename) : Uri::fromUnixPath($filename);
+            $configuration = ['exampleConfig'];
+            $symfonyConfigFactory = $this->prophesize(SymfonyConfigFactory::class);
+            $symfonyConfigFactory->createFromFile($filename)->willReturn($configuration);
 
-        $configuration = ['exampleConfig'];
-        $symfonyConfigFactory = $this->prophesize(SymfonyConfigFactory::class);
-        $symfonyConfigFactory->createFromFile($uri)->willReturn($configuration);
+            $factory = new ConfigurationFactory([], $symfonyConfigFactory->reveal());
 
-        $factory = new ConfigurationFactory([], $symfonyConfigFactory->reveal());
-
-        $response = $factory->fromUri($uri);
-
-        $this->assertInstanceOf(Configuration::class, $response);
-        $this->assertSame($configuration, $response->getArrayCopy());
+            self::assertSame($configuration, $factory->fromUri($uri)->getArrayCopy());
+        } finally {
+            unlink($filename);
+        }
     }
 
     public function testCreatingAConfigurationUsingTheGivenUriAppliesAnyMiddleware(): void

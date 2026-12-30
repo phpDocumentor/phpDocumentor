@@ -26,6 +26,7 @@ use function implode;
 use function ltrim;
 use function parse_str;
 use function preg_match;
+use function rawurldecode;
 use function rtrim;
 use function str_starts_with;
 
@@ -149,7 +150,7 @@ final class Dsn implements Stringable
     public function getPath(): Path
     {
         if ($this->isWindowsLocalPath()) {
-            return new Path(ltrim($this->uri->getPath(), '/'));
+            return new Path(rawurldecode(ltrim($this->uri->getPath(), '/')));
         }
 
         return new Path($this->uri->getPath() ?: '/');
