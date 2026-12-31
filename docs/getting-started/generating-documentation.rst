@@ -38,7 +38,7 @@ For example:
 
 What the above example does, is scan all files in the ``src`` directory and its subdirectories, perform
 an analysis and generate a website containing the documentation in the folder ``docs/api``. If you want,
-you can omit the ``-t`` option, in which case the output will be written to a subfolder called ``output``.
+you can omit ``-t`` to use the configured output directory (default: ``.phpdoc/build``).
 
 Read more
 ~~~~~~~~~
